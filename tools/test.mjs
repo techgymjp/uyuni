@@ -20,3 +20,18 @@ test('20言語がそろい、OGPがある', () => {
   }
 });
 test('端末の言語を選ぶ', () => { assert.equal(detect(['zh-TW']), 'zh-Hant'); assert.equal(detect(['pt-BR']), 'pt'); assert.equal(detect(['nl', 'fr-CA']), 'fr'); assert.equal(detect(['nl']), 'en'); });
+
+// ---- 空を歩く
+import { createRun, BEAT_SEC } from '../js/skyrun.js';
+import { SKY } from '../js/i18n-sky.js';
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+function play(seed, sec, act) { const r = createRun(seeded(seed)); for (let t = 0; t < sec && !r.dead; t += 1 / 60) { act?.(r); r.step(t / BEAT_SEC); } return r; }
+test('空を歩く：どの並びも、必ず避けられる', () => { for (let s = 1; s <= 200; s++) { const r = play(s, 180, r => r.auto(.35)); assert.ok(!r.dead, `seed ${s} beat ${r.beat}`); } });
+test('空を歩く：何もしないと、最初の障害物でぶつかる', () => { const r = play(5, 20); assert.ok(r.dead); assert.ok(r.beat > 7.9 && r.beat < 8.2); });
+test('空を歩く：ぎりぎりで入れ替わると星が増え、10個で1回守られる', () => {
+  assert.ok(play(3, 60, r => r.auto(.25)).near > play(3, 60, r => r.auto(.49)).near);
+  const r = createRun(seeded(9)); r.shield = true; let ev = []; for (let t = 0; t < 4.2; t += 1 / 60) ev.push(...r.step(t / BEAT_SEC)); assert.ok(ev.some(e => e.type === 'guard')); assert.ok(!r.shield);
+});
+test('空を歩く：20言語のページがそろう', () => {
+  for (const l of LANGS) { assert.ok(SKY[l].shareText.includes('{n}')); const h = readFileSync(new URL(`../sky/${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`<html lang="${l}"`) && h.includes('ogp-sky.jpg') && !h.includes('{{')); }
+});

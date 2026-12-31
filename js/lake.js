@@ -16,15 +16,15 @@ export const TIMES = {
   sunset: { sky: 'sunset.webp', sun: [.10, .16, -1], key: ['#ffb56a', 1.7], fill: ['#8f97c4', '#7a6a78', 1.15], amb: [.42, .41, .50], lit: [1.25, .78, .42], haze: [.80, .66, .48], shadow: ['#4a4a66', .55] },
   night: { sky: 'night.webp', sun: [-.3, .8, -.4], key: ['#b9caff', .9], fill: ['#7d93cc', '#56648c', 1.15], amb: [.09, .12, .20], lit: [.06, .08, .12], haze: [.17, .22, .32], shadow: ['#0c1222', .5] },
 };
-const SKY = `uniform sampler2D sky;
+const SKY = `uniform sampler2D sky,sky2;uniform float mixk;
 vec3 skyAt(vec3 d){float a=atan(d.x,-d.z)*.31830989;float e=asin(clamp(d.y,0.,1.))*.81851114;
-  return texture2D(sky,vec2(.5+a,min(e,.995))).rgb;}`;
+  vec2 q=vec2(.5+a,min(e,.995));vec3 c=texture2D(sky,q).rgb;if(mixk>0.)c=mix(c,texture2D(sky2,q).rgb,mixk);return c;}`;
 
 export async function createLake(scene) {
   const salt = await loadTexture('salt.webp', false);
   salt.wrapS = salt.wrapT = T.RepeatWrapping; salt.anisotropy = 8;
   const skies = {}, u = {
-    sky: { value: null }, salt: { value: salt }, sun: { value: new T.Vector3() }, amb: { value: new T.Vector3() }, lit: { value: new T.Vector3() },
+    sky: { value: null }, sky2: { value: null }, mixk: { value: 0 }, off: { value: new T.Vector3() }, salt: { value: salt }, sun: { value: new T.Vector3() }, amb: { value: new T.Vector3() }, lit: { value: new T.Vector3() },
     haze: { value: new T.Vector3() }, wet: { value: 0 }, t: { value: 0 }, eye: { value: new T.Vector3() },
   };
   const dome = new T.Mesh(new T.SphereGeometry(600, 48, 24), new T.ShaderMaterial({
@@ -38,9 +38,9 @@ export async function createLake(scene) {
     depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: SKY + `
-    uniform sampler2D salt;uniform vec3 sun,amb,lit,haze,eye;uniform float wet,t;varying vec3 w;
+    uniform sampler2D salt;uniform vec3 sun,amb,lit,haze,eye,off;uniform float wet,t;varying vec3 w;
     void main(){
-      vec3 v=w-eye;float d=length(v);v/=d;vec2 p=w.xz;
+      vec3 v=w-eye;float d=length(v);v/=d;vec2 p=w.xz+off.xz;
       vec3 a=texture2D(salt,p*.2).rgb,b=texture2D(salt,mat2(.8,.6,-.6,.8)*p*.043+.37).rgb;
       vec2 g=(a.xy-.5)*1.5+(b.xy-.5)*.35;
       float near=exp(-d*.045);g*=.12+.88*near;
@@ -66,19 +66,29 @@ export async function createLake(scene) {
   const fill = new T.HemisphereLight(), key = new T.DirectionalLight(); scene.add(fill, key);
   const shadowMat = new T.MeshBasicMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, blending: 5, blendSrcAlpha: 200, blendDstAlpha: 201, stencilWrite: true, stencilRef: 1, stencilFunc: 517, stencilZPass: 7681 });
   const flatten = new T.Matrix4();
+  const ca = new T.Color(), cb = new T.Color(), va = new T.Vector3();
+  const vec = (v, a, b, k) => v.set(...a).lerp(va.set(...b), k), col = (c, a, b, k) => c.copy(ca.set(a)).lerp(cb.set(b), k);
+  function blend(a, b, k) {
+    const p = TIMES[a], q = TIMES[b], n = (x, y) => x + (y - x) * k;
+    vec(lake.sun, p.sun, q.sun, k).normalize(); u.sun.value.copy(lake.sun); vec(u.amb.value, p.amb, q.amb, k); vec(u.lit.value, p.lit, q.lit, k); vec(u.haze.value, p.haze, q.haze, k);
+    col(key.color, p.key[0], q.key[0], k); key.intensity = n(p.key[1], q.key[1]); key.position.copy(lake.sun);
+    col(fill.color, p.fill[0], q.fill[0], k); col(fill.groundColor, p.fill[1], q.fill[1], k); fill.intensity = n(p.fill[2], q.fill[2]);
+    const s = lake.sun, y = Math.max(s.y, .3);
+    flatten.set(1, -s.x / y, 0, 0, 0, 0, 0, 0, 0, -s.z / y, 1, 0, 0, 0, 0, 1);
+    col(shadowMat.color, p.shadow[0], q.shadow[0], k); lake.shade = n(p.shadow[1], q.shadow[1]); lake.setWet(lake.wet);
+  }
   const lake = {
     sun: new T.Vector3(), flatten, shadowMat, wet: 0, time: '',
-    async setTime(name) {
-      const c = TIMES[name];
-      if (!skies[name]) { const s = skies[name] = await loadTexture(c.sky, false); s.wrapS = T.MirroredRepeatWrapping; s.generateMipmaps = false; s.minFilter = 1006; }
-      lake.time = name; u.sky.value = skies[name]; lake.sun.set(...c.sun).normalize(); u.sun.value.copy(lake.sun);
-      u.amb.value.set(...c.amb); u.lit.value.set(...c.lit); u.haze.value.set(...c.haze);
-      key.color.set(c.key[0]); key.intensity = c.key[1]; key.position.copy(lake.sun);
-      fill.color.set(c.fill[0]); fill.groundColor.set(c.fill[1]); fill.intensity = c.fill[2];
-      const s = lake.sun, y = Math.max(s.y, .3);
-      flatten.set(1, -s.x / y, 0, 0, 0, 0, 0, 0, 0, -s.z / y, 1, 0, 0, 0, 0, 1);
-      shadowMat.color.set(c.shadow[0]); lake.shade = c.shadow[1]; lake.setWet(lake.wet);
+    offset: u.off.value,
+    async preload(name) {
+      if (!skies[name]) { const s = skies[name] = await loadTexture(TIMES[name].sky, false); s.wrapS = T.MirroredRepeatWrapping; s.generateMipmaps = false; s.minFilter = 1006; }
+      return skies[name];
     },
+    async setTime(name) {
+      const tex = await lake.preload(name); lake.time = name; u.sky.value = u.sky2.value = tex; u.mixk.value = 0; blend(name, name, 0);
+    },
+    // k=0 で a、k=1 で b。空も光も、なめらかに移る（先に preload しておく）
+    fade(a, b, k) { u.sky.value = skies[a]; u.sky2.value = skies[b]; u.mixk.value = k; lake.time = k < 1 ? a : b; blend(a, b, k); },
     setWet(k) { lake.wet = u.wet.value = k; shadowMat.opacity = lake.shade * (1 - k * .9); },
     update(camera, t) { u.t.value = t; u.eye.value.copy(camera.position); ground.position.set(camera.position.x, 0, camera.position.z); },
   };

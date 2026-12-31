@@ -1,6 +1,7 @@
 # ウユニ塩湖トリックアート：遠近写真ゲーム
 
 遊ぶ: https://techgymjp.github.io/uyuni/
+空を歩く（試作）: https://techgymjp.github.io/uyuni/sky/
 景色だけを見る: https://techgymjp.github.io/uyuni/lake/
 
 遠くの友だちを手のひらに乗せて撮る、遠近トリック写真ゲーム。いまは段階1「手のひらの小人」1枚だけの試作。
@@ -8,6 +9,7 @@
 - `js/illusion.js` だまし絵の計算と判定。はまる距離、点数の厳しさはここ
 - `js/lake.js` 塩湖の景色（昼・夕焼け・星空、乾季・雨季の鏡）。ほかの遊びでも使える
 - `js/people.js` 人物と手。姿勢は `pose()` で付ける
+- `js/skyrun.js` 「空を歩く」の決まりごと（難しさ、当たり、星）。`js/skyworld.js` 画面、`js/sky.js` 進行、`js/skysound.js` 音、`js/i18n-sky.js` 文言
 - `js/world.js` 手のひらの写真の場面と、種明かしのカメラ
 - `js/main.js` 操作と画面の流れ
 - `js/audio.js` 音。ファイルは使わず、開始前に計算して作る

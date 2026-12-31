@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Berjalan di Langit: Uyuni</title>
+<meta name="description" content="Berlari di danau cermin dan berpindah antara dua dunia dalam sekejap. Game satu jari.">
+<meta name="theme-color" content="#0a3f9e">
+<link rel="canonical" href="https://techgymjp.github.io/uyuni/sky/id/">
+<link rel="alternate" hreflang="ja" href="https://techgymjp.github.io/uyuni/sky/">
+<link rel="alternate" hreflang="en" href="https://techgymjp.github.io/uyuni/sky/en/">
+<link rel="alternate" hreflang="es" href="https://techgymjp.github.io/uyuni/sky/es/">
+<link rel="alternate" hreflang="pt" href="https://techgymjp.github.io/uyuni/sky/pt/">
+<link rel="alternate" hreflang="de" href="https://techgymjp.github.io/uyuni/sky/de/">
+<link rel="alternate" hreflang="fr" href="https://techgymjp.github.io/uyuni/sky/fr/">
+<link rel="alternate" hreflang="it" href="https://techgymjp.github.io/uyuni/sky/it/">
+<link rel="alternate" hreflang="ko" href="https://techgymjp.github.io/uyuni/sky/ko/">
+<link rel="alternate" hreflang="zh-Hant" href="https://techgymjp.github.io/uyuni/sky/zh-Hant/">
+<link rel="alternate" hreflang="id" href="https://techgymjp.github.io/uyuni/sky/id/">
+<link rel="alternate" hreflang="ru" href="https://techgymjp.github.io/uyuni/sky/ru/">
+<link rel="alternate" hreflang="vi" href="https://techgymjp.github.io/uyuni/sky/vi/">
+<link rel="alternate" hreflang="tr" href="https://techgymjp.github.io/uyuni/sky/tr/">
+<link rel="alternate" hreflang="th" href="https://techgymjp.github.io/uyuni/sky/th/">
+<link rel="alternate" hreflang="ar" href="https://techgymjp.github.io/uyuni/sky/ar/">
+<link rel="alternate" hreflang="hi" href="https://techgymjp.github.io/uyuni/sky/hi/">
+<link rel="alternate" hreflang="bn" href="https://techgymjp.github.io/uyuni/sky/bn/">
+<link rel="alternate" hreflang="ur" href="https://techgymjp.github.io/uyuni/sky/ur/">
+<link rel="alternate" hreflang="sw" href="https://techgymjp.github.io/uyuni/sky/sw/">
+<link rel="alternate" hreflang="ta" href="https://techgymjp.github.io/uyuni/sky/ta/">
+<link rel="alternate" hreflang="x-default" href="https://techgymjp.github.io/uyuni/sky/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Berjalan di Langit: Uyuni">
+<meta property="og:title" content="Berjalan di Langit: Uyuni">
+<meta property="og:description" content="Berlari di danau cermin dan berpindah antara dua dunia dalam sekejap. Game satu jari.">
+<meta property="og:url" content="https://techgymjp.github.io/uyuni/sky/id/">
+<meta property="og:image" content="https://techgymjp.github.io/uyuni/assets/ogp-sky.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Berjalan di Langit: Uyuni">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Berjalan di Langit: Uyuni">
+<meta name="twitter:description" content="Berlari di danau cermin dan berpindah antara dua dunia dalam sekejap. Game satu jari.">
+<meta name="twitter:image" content="https://techgymjp.github.io/uyuni/assets/ogp-sky.jpg">
+<link rel="icon" href="../../assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/icon.png">
+<link rel="modulepreload" href="../../vendor/three.slim.js">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../sky.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud" dir="ltr" hidden><div id="dist2"><span id="dist">0</span><small>m</small></div><div id="pips" aria-hidden="true"></div></div>
+  <p id="hint" data-t="hint" class="gone"></p>
+
+  <section id="title" class="screen">
+    <h1>Berjalan di Langit<small>Uyuni</small></h1>
+    <div class="menu">
+      <button id="start" class="big" disabled>Menyiapkan</button>
+      <button id="openHow" class="plain" data-t="how">Cara bermain</button>
+      <label class="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><select id="lang"></select></label>
+    </div>
+  </section>
+
+  <section id="howto" class="screen" hidden>
+    <h2 data-t="how">Cara bermain</h2>
+    <ol>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#9fd2f5" d="M0 36h72v36H0z"/><g fill="#f0502c" opacity="1" transform="translate(28 36) scale(1 1)"><circle cx="0" cy="-24" r="5.500"/><rect x="-5.500" y="-18" width="11" height="18" rx="5.500"/></g><g fill="#f0502c" opacity="0.45" transform="translate(28 36) scale(1 -1)"><circle cx="0" cy="-24" r="5.500"/><rect x="-5.500" y="-18" width="11" height="18" rx="5.500"/></g><path d="M50 20c9 8 9 24 0 32m-1-9v10h10" fill="none" stroke="#0b2a5c" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 36h64" stroke="#fff" stroke-width="3"/></svg><span id="how1"></span></li>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#9fd2f5" d="M0 36h72v36H0z"/><g fill="#f0502c" opacity="1" transform="translate(18 36) scale(1 -1)"><circle cx="0" cy="-24" r="5.500"/><rect x="-5.500" y="-18" width="11" height="18" rx="5.500"/></g><path transform="translate(48 36) scale(1 1)" d="M0 0v-26M0-9h9v-9M0-13h-8v-7" fill="none" stroke="#1f6b35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 36h64" stroke="#fff" stroke-width="3"/></svg><span data-t="how2"></span></li>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#9fd2f5" d="M0 36h72v36H0z"/><path fill="#ffc62e" d="M20.0 7.0L22.9 14.0L30.5 14.6L24.7 19.5L26.5 26.9L20.0 22.9L13.5 26.9L15.3 19.5L9.5 14.6L17.1 14.0z"/><path fill="#ffc62e" d="M52.0 7.0L54.9 14.0L62.5 14.6L56.7 19.5L58.5 26.9L52.0 22.9L45.5 26.9L47.3 19.5L41.5 14.6L49.1 14.0z"/><g fill="#f0502c" opacity="1" transform="translate(36 36) scale(1 -1)"><circle cx="0" cy="-24" r="5.500"/><rect x="-5.500" y="-18" width="11" height="18" rx="5.500"/></g><path d="M4 36h64" stroke="#fff" stroke-width="3"/></svg><span data-t="how3"></span></li>
+    </ol>
+    <button id="closeHow" class="big" data-t="back">Kembali</button>
+  </section>
+
+  <section id="result" class="screen" hidden aria-live="polite">
+    <div id="shot"></div>
+    <div><h2 dir="ltr"><span id="score"></span> m</h2><p id="line"></p></div>
+    <div class="acts">
+      <button id="again" class="big" data-t="again"></button>
+      <button id="share" class="plain share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span data-t="share"></span></button>
+      <button id="home" class="plain" data-t="home"></button>
+    </div>
+  </section>
+
+  <button id="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
+</main>
+<script type="module" src="../../js/sky.js"></script>
+</body>
+</html>

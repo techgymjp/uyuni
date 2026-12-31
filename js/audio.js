@@ -1,11 +1,11 @@
 // 音はファイルを使わず、開始前にすべて計算して用意しておく。
-const RATE = 22050;
-let ctx, master, bgm, muted = false;
+export const RATE = 22050;
+let ctx, master, bgm, began = 0, muted = false;
 const buf = {};
 try { muted = localStorage.getItem('uyuni.mute') === '1'; } catch {}
 
-const make = (sec, fn) => { const a = new Float32Array(Math.ceil(sec * RATE)); fn(a); return a; };
-const noise = () => Math.random() * 2 - 1;
+export const make = (sec, fn) => { const a = new Float32Array(Math.ceil(sec * RATE)); fn(a); return a; };
+export const noise = () => Math.random() * 2 - 1;
 function step(a) { // 塩を踏む、ザクッという音
   let lp = 0, hp = 0, grain = 0;
   for (let i = 0; i < a.length; i++) {
@@ -17,7 +17,7 @@ function step(a) { // 塩を踏む、ザクッという音
     a[i] = (lp - hp) * env * 1.3;
   }
 }
-function tone(a, at, f, len, vol, f2 = f, shape = 0) {
+export function tone(a, at, f, len, vol, f2 = f, shape = 0) {
   const s = Math.floor(at * RATE); let p = 0;
   for (let i = 0; i < len * RATE && s + i < a.length; i++) {
     const t = i / RATE, k = t / len;
@@ -26,7 +26,7 @@ function tone(a, at, f, len, vol, f2 = f, shape = 0) {
     a[s + i] += w * vol * Math.min(1, t / .004) * (1 - k) ** 2;
   }
 }
-function pluck(a, at, f, vol, damp = .994) { // 弦をはじく音
+export function pluck(a, at, f, vol, damp = .994) { // 弦をはじく音
   const n = Math.round(RATE / f), r = new Float32Array(n), s = Math.floor(at * RATE), L = RATE * 1.6;
   let prev = 0;
   for (let i = 0; i < n; i++) { prev = .5 * prev + .5 * noise(); r[i] = prev; }
@@ -53,7 +53,7 @@ function voice(a, notes) { // 遠くの友だちの小さな声
   }
 }
 
-const recipes = {
+const photo = {
   step1: () => make(.2, step), step2: () => make(.2, step), step3: () => make(.2, step),
   shutter: () => make(.22, a => {
     for (let i = 0; i < a.length; i++) { const t = i / RATE; a[i] = noise() * (.8 * Math.exp(-t * 190) + (t > .085 ? .6 * Math.exp(-(t - .085) * 130) : 0)); }
@@ -82,7 +82,7 @@ const recipes = {
 };
 
 // 全部の音を用意する。1つ作るたびに画面へ順番を返す
-export async function loadSounds(onStep) {
+export async function loadSounds(onStep, recipes = photo) {
   const AC = window.AudioContext || window.webkitAudioContext;
   const names = Object.keys(recipes);
   if (AC) try { ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : .9; master.connect(ctx.destination); } catch { ctx = null; }
@@ -102,12 +102,15 @@ export function play(name, vol = 1, rate = 1) {
   s.buffer = buf[name]; s.playbackRate.value = rate; g.gain.value = vol;
   s.connect(g).connect(master); s.start();
 }
-export function startMusic() {
+export function startMusic(vol = .22) {
   if (!ctx || bgm) return;
   bgm = ctx.createBufferSource(); const g = ctx.createGain();
-  bgm.buffer = buf.bgm; bgm.loop = true; g.gain.value = .22;
-  bgm.connect(g).connect(master); bgm.start();
+  bgm.buffer = buf.bgm; bgm.loop = true; g.gain.value = vol;
+  bgm.connect(g).connect(master); bgm.start(); began = ctx.currentTime;
 }
+export function stopMusic() { if (bgm) { try { bgm.stop(); } catch {} bgm = null; } }
+// 曲が始まってからの秒数。鳴っていない時は null
+export const musicTime = () => bgm && ctx.state === 'running' ? ctx.currentTime - began - (ctx.outputLatency || 0) : null;
 export const isMuted = () => muted;
 export function toggleMute() {
   muted = !muted;

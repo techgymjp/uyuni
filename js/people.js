@@ -46,17 +46,23 @@ export async function loadPeople() {
     const mesh = skin(mat, 0), shadow = skin(lake.shadowMat, -5, lake.flatten);
     const mm = mat.clone(); mm.blending = 5; mm.blendSrcAlpha = 200; mm.blendDstAlpha = 201; // 先に描く必要があるので、透明の扱いにはしない
      mm.opacity = .72; const mirror = skin(mm, -7, mirrorY); mirror.visible = false;
+    // 先に奥行きだけを描き、薄い映り込みで服の下が透けないようにする
+    const veil = skin(new T.MeshBasicMaterial({ map, alphaTest: .45, colorWrite: false, side: T.DoubleSide }), -7.1, mirrorY); veil.visible = false;
     scene.add(root);
-    const rest = Math.atan2(J[6][0] - J[4][0], J[4][1] - J[6][1]);
+    const axis = new T.Vector3(), rest = Math.atan2(J[6][0] - J[4][0], J[4][1] - J[6][1]);
     return {
-      root, B, joints: J, height: 1.7,
-      show(v) { mesh.visible = shadow.visible = v; mirror.visible = v && lake.wet > .01; mm.opacity = .8 * lake.wet; },
+      root, B, mirror, veil, joints: J, height: 1.7,
+      // ghost は水面の映り込みの濃さ
+      show(v, ghost = .8) { mesh.visible = v; shadow.visible = v && lake.wet < .99; mirror.visible = v && lake.wet > .01 && ghost > 0; veil.visible = mirror.visible; mm.opacity = ghost * lake.wet; mm.alphaTest = Math.max(.01, .45 * mm.opacity); },
       hideLeftArm(h) { geo.setDrawRange(0, h ? o.body : Infinity); },
       // 角度は、真下に下ろした腕が0、真横が1.57、真上が3.14
-      pose({ armL = .16, armR = .16, foreL = 0, foreR = 0, swingL = 0, swingR = 0, legL = 0, legR = 0, kneeL = 0, kneeR = 0, spread = 0, lean = 0, tilt = 0, head = 0, nod = 0, turn = 0 }) {
+      pose({ armL = .16, armR = .16, foreL = 0, foreR = 0, swingL = 0, swingR = 0, legL = 0, legR = 0, kneeL = 0, kneeR = 0, spread = 0, elbow = 0, lean = 0, tilt = 0, head = 0, nod = 0, turn = 0 }) {
         const up = a => Math.max(0, a - 1.35) * .22;
         B.uaL.rotation.set(swingL, 0, armL - rest); B.uaR.rotation.set(swingR, 0, rest - armR);
         B.laL.rotation.set(-Math.abs(foreL) * .3 - .12, 0, foreL); B.laR.rotation.set(-Math.abs(foreR) * .3 - .12, 0, -foreR);
+        if (elbow) { // ひじを、体の前へ曲げる
+          B.laL.quaternion.setFromAxisAngle(axis.set(Math.cos(rest), Math.sin(rest), 0), -elbow); B.laR.quaternion.setFromAxisAngle(axis.set(Math.cos(rest), -Math.sin(rest), 0), -elbow);
+        }
         B.ulL.rotation.set(legL, 0, spread - .06); B.ulR.rotation.set(legR, 0, .06 - spread);
         B.llL.rotation.x = kneeL; B.llR.rotation.x = kneeR; B.ftL.rotation.x = -(legL + kneeL) * .5; B.ftR.rotation.x = -(legR + kneeR) * .5;
         B.hips.rotation.set(lean * .4, 0, tilt); B.spine.rotation.set(lean * .3, turn * .5, 0); B.chest.rotation.set(lean * .3, turn * .5, (up(armR) - up(armL)) * .3);
