@@ -1,0 +1,194 @@
+import { createWorld } from './world.js';
+import { judge, MATCH } from './illusion.js';
+import * as audio from './audio.js';
+import { TEXT, LANGS, RTL, detect } from './i18n.js';
+
+const SITE = 'https://techgymjp.github.io/uyuni/';
+const $ = id => document.getElementById(id);
+const pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const stage = $('stage'), view = $('view');
+let lang, t, world, state = 'boot', clock = 0, ready = false, failed = false;
+let shot = null, result = null, held = null, idle = 0, touched = false, wasFit = false, round = 0;
+
+// ---- 言語
+function setLang(l) {
+  lang = l; t = TEXT[l];
+  document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr';
+  document.title = t.title;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; });
+  const [a, b] = t.title.split(/\s*[:：]\s*/), h = document.querySelector('h1'), s = document.createElement('small');
+  s.textContent = b; h.replaceChildren(a.replace('塩湖', '塩湖\u200b'), s); // 塩湖のあとで改行する
+  $('how1').textContent = pc ? t.how1pc : t.how1; // 指で遊ぶ端末には、パソコンの操作を出さない
+  $('start').textContent = failed ? t.error : ready ? t.start : t.loading;
+  $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang);
+  $('lang').value = l;
+  if (result) showResult();
+}
+for (const l of LANGS) $('lang').add(new Option(TEXT[l].name, l));
+{
+  let saved; try { saved = localStorage.getItem('uyuni.lang'); } catch {}
+  const page = document.documentElement.lang;
+  setLang(TEXT[saved] ? saved : page !== 'ja' && TEXT[page] ? page : detect(navigator.languages));
+}
+$('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem('uyuni.lang', lang); } catch {} };
+
+// ---- 画面の切り替え
+const show = (id, on) => { $(id).hidden = !on; };
+function go(s) {
+  state = s; clock = 0;
+  show('title', s === 'title'); show('howto', s === 'how'); show('print', s === 'print');
+  show('skip', s === 'print' || s === 'reveal'); show('result', s === 'result'); show('dist', false);
+  $('hint').classList.toggle('gone', s !== 'play' || touched);
+}
+function toTitle() {
+  result = null; world.st.orbit = 0; world.st.mode = 'pose'; world.setLooks(0, 1); world.place(MATCH, 0); go('title');
+}
+function newRound() {
+  const st = world.st; st.orbit = 0; st.mode = 'idle'; st.pose = 0; held = null; idle = 0; result = null; wasFit = false; touched = false;
+  const f = round++ % world.looks; world.setLooks(f, (f + 1) % world.looks); // 撮る側と撮られる側は交代する
+  const side = Math.random() < .5 ? -1 : 1;
+  if (round > 1 && Math.random() < .3) world.place(17 + Math.random() * 6, side * (.25 + Math.random() * .4));
+  else world.place(4 + Math.random() * 1.4, side * (.12 + Math.random() * .3));
+  go('play'); audio.play('hey', .28);
+}
+
+// ---- 操作。友だちが小さくなっても指で隠れないよう、画面のどこから動かしてもよい
+function grab(id, x, y) {
+  if (state !== 'play' || held) return;
+  held = { id, x, y }; world.st.mode = 'idle'; idle = 0;
+  touched = true; $('hint').classList.add('gone');
+}
+view.addEventListener('pointerdown', e => {
+  if (e.button) return; audio.unlock(); grab(e.pointerId, e.clientX, e.clientY);
+  try { view.setPointerCapture(e.pointerId); } catch {}
+});
+view.addEventListener('pointermove', e => {
+  if (!held || held.id !== e.pointerId) return;
+  const h = view.clientHeight; world.drag((e.clientX - held.x) / h, (e.clientY - held.y) / h);
+  held.x = e.clientX; held.y = e.clientY; held.moved = true;
+});
+const drop = e => { if (held && held.id === e.pointerId) release(); };
+function release() {
+  if (state === 'play' && held.moved) { world.st.mode = 'pose'; idle = .0001; }
+  held = null;
+}
+view.addEventListener('pointerup', drop); view.addEventListener('pointercancel', drop);
+view.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+const keys = new Set(), ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+addEventListener('keydown', e => {
+  if (state !== 'play' || !ARROWS.includes(e.key)) return;
+  e.preventDefault(); keys.add(e.key); grab('key', 0, 0); if (held?.id === 'key') held.moved = true;
+});
+const keyUp = () => { if (!keys.size && held?.id === 'key') release(); };
+addEventListener('keyup', e => { keys.delete(e.key); keyUp(); });
+addEventListener('blur', () => { keys.clear(); keyUp(); });
+
+// ---- 撮影
+function shutter() {
+  const st = world.st; st.d = st.td; st.x = st.tx;
+  world.update(0); result = { ...judge(st.d, st.x), d: st.d };
+  shot = world.photo();
+  document.querySelector('.paper').replaceChildren(shot);
+  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  audio.play('shutter', .9); navigator.vibrate?.(20);
+  go('print');
+}
+function reveal() { world.st.mode = result.grade === 2 ? 'balance' : 'pose'; go('reveal'); audio.play('whoosh', .5); }
+function showResult() {
+  const g = result.grade, r = $('result');
+  r.classList.toggle('win', g === 2);
+  $('grade').textContent = t['g' + g]; $('line').textContent = t['l' + g] + (g < 2 ? (/[一-龠ぁ-ん]/.test(t.l0) ? '。' : /[.।۔]$/.test(t['l' + g]) ? ' ' : '. ') + t[result.hint] : '');
+  $('score').textContent = result.score + '%';
+}
+function toResult() { $('shot').replaceChildren(shot); showResult(); go('result'); }
+$('skip').onclick = () => { audio.unlock(); if (state === 'print' && clock > .4) reveal(); else if (state === 'reveal') toResult(); };
+
+// ---- 送る・残す
+$('share').onclick = async () => {
+  const url = SITE + (lang === 'ja' ? '' : lang + '/'), text = t.shareText.replace('{n}', result.score) + ' #techgym';
+  if (navigator.share && !pc) {
+    try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  open('https://x.com/intent/post?' + new URLSearchParams({ text, url }), '_blank', 'noopener');
+};
+$('save').onclick = () => shot.toBlob(async b => {
+  const file = new File([b], 'uyuni.jpg', { type: 'image/jpeg' });
+  if (!pc && navigator.canShare?.({ files: [file] })) { // スマホは、端末の保存メニューを開く
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'uyuni.jpg'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}, 'image/jpeg', .92);
+
+const tap = (id, fn) => { $(id).onclick = () => { audio.unlock(); audio.play('tap', .5); fn(); }; };
+$('start').onclick = () => {
+  if (failed) { location.reload(); return; }
+  audio.unlock(); audio.startMusic(); audio.play('tap', .5); newRound();
+};
+tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); });
+tap('closeHow', () => { $('howto').hidden = true; });
+tap('again', newRound); tap('home', toTitle);
+const paintSound = () => { $('sound').classList.toggle('muted', audio.isMuted()); $('sound').setAttribute('aria-pressed', !audio.isMuted()); };
+$('sound').onclick = () => { audio.toggleMute(); audio.unlock(); paintSound(); }; paintSound();
+
+// ---- 毎コマ
+let last = 0, skipFrame = false;
+const onStep = d => audio.play('step' + (1 + Math.floor(Math.random() * 3)), Math.min(.6, 2.6 / d), .9 + Math.random() * .2);
+function frame(now) {
+  requestAnimationFrame(frame);
+  const ms = now - last, dt = Math.min(.05, ms / 1000);
+  // 動きの少ない画面では、電池のために描く回数を減らす
+  if (state === 'result' || state === 'boot' || document.hidden || !$('howto').hidden) { last = now; return; }
+  if (state === 'print') { last = now; clock += dt; if (clock > 2) reveal(); return; }
+  if (state === 'title' && (skipFrame = !skipFrame)) return;
+  last = now; clock += dt;
+  const st = world.st;
+  if (state === 'title') { if (clock > 2.4) { clock = 0; world.bump(); } }
+  if (state === 'play') {
+    if (keys.size && held?.id === 'key') {
+      const v = dt * .16, k = n => keys.has(n) ? v : 0;
+      world.drag(k('ArrowRight') - k('ArrowLeft'), k('ArrowDown') - k('ArrowUp'));
+    }
+    const j = judge(st.d, st.x);
+    if (j.grade === 2 && !wasFit) { // はまった瞬間。手が沈み、友だちがよろける
+      wasFit = true; world.bump(); audio.play('fit', .6); audio.play('wobble', .35); navigator.vibrate?.(12);
+    } else if (wasFit && j.score < 66) wasFit = false;
+    if (idle) { idle += dt; if (idle > .5) { shutter(); return; } }
+    world.measure(ms);
+  }
+  if (state === 'reveal') {
+    const o = st.orbit; st.orbit = Math.min(1, o + dt / (calm ? .4 : 2.1));
+    if (o < 1 && st.orbit === 1) audio.play(['miss', 'close', 'win'][result.grade], .6);
+    if (st.orbit > .62 && st.mode !== 'wave' && st.mode !== 'meh') { st.mode = result.grade === 0 ? 'meh' : 'wave'; audio.play(result.grade ? 'yay' : 'hey', .4); }
+  }
+  world.update(dt, onStep); world.render();
+  if (state === 'reveal') {
+    const d = $('dist');
+    if (st.orbit > .85) {
+      d.hidden = false; d.textContent = result.d.toFixed(1) + ' m';
+      const [x, y] = world.screen(st.x * .5, 0, -st.d * .5), w = d.offsetWidth;
+      d.style.transform = `translate(${Math.max(8, Math.min(stage.clientWidth - w - 8, x - w / 2))}px,${y + 12}px)`;
+    }
+    if (clock > 5.4) toResult();
+  }
+}
+
+requestAnimationFrame(frame);
+
+function fit() { world?.size(stage.clientWidth, stage.clientHeight); if (world && state !== 'boot') world.render(); }
+new ResizeObserver(fit).observe(stage);
+
+// ---- 準備。形と音がすべてそろうまで、始めるボタンは押せない
+(async () => {
+  try {
+    const bar = k => $('start').style.setProperty('--p', Math.round(k * 100) + '%');
+    world = await createWorld(view, !pc); fit(); toTitle(); world.update(0); world.render(); bar(.35);
+    await audio.loadSounds(k => bar(.35 + k * .65));
+    ready = true;
+  } catch (e) { console.error(e); failed = true; }
+  $('start').disabled = false; $('start').textContent = failed ? t.error : t.start;
+})();
+view.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+if (new URLSearchParams(location.search).has('debug')) window.uyuni = { get world() { return world; }, get state() { return state; }, get result() { return result; }, audio, toResult };
