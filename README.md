@@ -1,16 +1,26 @@
 # ウユニ塩湖トリックアート：遠近写真ゲーム
 
 遊ぶ: https://techgymjp.github.io/uyuni/
+景色だけを見る: https://techgymjp.github.io/uyuni/lake/
 
 遠くの友だちを手のひらに乗せて撮る、遠近トリック写真ゲーム。いまは段階1「手のひらの小人」1枚だけの試作。
 
 - `js/illusion.js` だまし絵の計算と判定。はまる距離、点数の厳しさはここ
-- `js/world.js` 塩湖・手・人物・種明かしのカメラ
+- `js/lake.js` 塩湖の景色（昼・夕焼け・星空、乾季・雨季の鏡）。ほかの遊びでも使える
+- `js/people.js` 人物と手。姿勢は `pose()` で付ける
+- `js/world.js` 手のひらの写真の場面と、種明かしのカメラ
 - `js/main.js` 操作と画面の流れ
 - `js/audio.js` 音。ファイルは使わず、開始前に計算して作る
 - `js/i18n.js` 20言語の文言
-- `tools/` 立体の生成、言語別ページの生成、確認
+- `tools/` 言語別ページの生成、確認
+- `tools/assets/` 人物・手・空・地面の素材を作った時の台本（控え。Blenderと下の素材が要る）
 
-文言かひな形（`tools/page.html`）を変えたら `node tools/build-pages.mjs`、手や人の形を変えたら `node tools/build-models.mjs`、確認は `node --test tools/test.mjs`。各言語の `index.html` は生成物なので直接は直さない。
+文言かひな形（`tools/page.html`）を変えたら `node tools/build-pages.mjs`、確認は `node --test tools/test.mjs`。各言語の `index.html` は生成物なので直接は直さない。
 
 端末のカメラ、写真、位置情報は使わない。3D描画に [three.js](https://threejs.org/)（MIT）を使用。`vendor/three.slim.js` は 0.180.0 から使う部品だけをまとめたもの。
+
+## 素材
+
+- 人物・服・髪・手：[MakeHuman](http://www.makehumancommunity.org) の素材（CC0）を npm の `ara3d-data` から取り出し、加工。動作データは使っていない
+- 昼の空：[Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)、夕焼け：[Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky)（Poly Haven、CC0）。ウユニで撮った空ではない
+- 星空と塩の地面は、計算で描いた絵
