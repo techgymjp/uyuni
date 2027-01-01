@@ -71,3 +71,4 @@ h1:is(:lang(th),:lang(hi),:lang(bn),:lang(ta),:lang(ur),:lang(ar)){line-height:1
 @media(max-width:420px){#grid{gap:8px 6px}#grid button{font-size:12px}}
 #hint.low{top:auto;bottom:calc(5% + env(safe-area-inset-bottom));inset-inline:16px;padding:10px 16px 12px;border-radius:20px;background:#0a2256b8;text-shadow:none;font-size:15px;line-height:1.45}#hint.low::first-line{font-size:20px}
 #shot{min-height:170px}@media(max-width:370px){#result .plain{padding-inline:8px;font-size:14.5px;gap:5px}}
+:lang(ur){font-family:"Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif} /* 行の高さが要る書体だと、上下の行に重なるため */

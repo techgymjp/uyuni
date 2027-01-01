@@ -18,6 +18,7 @@
 - 広告は `js/ads.js`。バナーは題名・遊び方・一時停止・結果だけ、全画面は画面を移る時、リワードは日没のあとに1回だけ「＋15秒」。Web 版には出ない
 - 本番の広告 ID は登録済み（アプリ ID は `tools/app-names.mjs`、広告ユニットは `js/ads.js` の `production`）。使うのは Google Play 用の AAB だけで、動作確認用の APK はテスト広告
 - アイコンは `tools/make-icons.py`、ホーム画面の名前（20言語）は `tools/app-names.mjs`
+- ストア用の素材は `docs/store/`（掲載文 `listings/`、画像 `play/`、リリースノート）。画像は `node tools/store-shots.js ride|photo|feature` で20言語分を撮り直せる。登録と申請は `techgymjp/play-publisher` の Actions
 
 ## 中身
 
