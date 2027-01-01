@@ -3,7 +3,7 @@
 #nums{display:flex;gap:10px;margin-inline:52px}#nums span{display:flex;align-items:center;gap:7px;height:42px;padding:0 14px 0 11px;border-radius:21px;background:#0b2256b3;color:#fff;transition:background .3s}#nums svg{width:27px;height:22px}#nums b{font-size:23px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}#time{min-width:2em;text-align:right}@media(max-width:400px){#stage>#hud{padding-inline:12px 62px}#nums{gap:7px;margin:0}#nums span{height:38px;padding:0 11px 0 9px;gap:5px}#nums b{font-size:20px}#left{transform:translateX(25px)}}
 #timeBox.few{background:#d9341c!important}
 .pin{position:absolute;left:0;top:0;width:76px;height:55px;margin:-27.5px 0 0 -38px;pointer-events:none;overflow:visible;direction:ltr;filter:drop-shadow(0 2px 5px #0a1c4466)}.pin[hidden]{display:none}.pin svg{display:block;width:100%;height:100%;overflow:visible}
-.pin circle{fill:#e2331c;stroke:#fff;stroke-width:3}.pin .ar{fill:#fff}.pin .in{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}#pinInn circle{fill:#ffc93a}#pinInn .in{stroke:#5a2c00}
+.pin circle{fill:var(--c,#e2331c);stroke:#fff;stroke-width:3}.pin .ar{fill:#fff}.pin .in{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}#pinInn circle{fill:#ffc93a}#pinInn .in{stroke:#5a2c00}
 .pin[data-side="1"] .ar{transform:scaleX(-1)}#pinInn[data-side="0"] .ar{transform:rotate(-90deg)}
 #left{font-size:64px;line-height:1;font-weight:900;min-height:64px;color:#fff}
 #hint{top:auto;bottom:calc(15% + env(safe-area-inset-bottom))}

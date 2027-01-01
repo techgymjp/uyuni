@@ -4,7 +4,7 @@ const UNITS = {
   // Google が公開しているテスト用
   test: { banner: 'ca-app-pub-3940256099942544/9214589741', inter: 'ca-app-pub-3940256099942544/1033173712', reward: 'ca-app-pub-3940256099942544/5224354917' },
   // 本番。空の種類は、本番のビルドでは出さない
-  production: { banner: '', inter: '', reward: '' },
+  production: { banner: 'ca-app-pub-6411535997477460/3464356721', inter: 'ca-app-pub-6411535997477460/9838193387', reward: 'ca-app-pub-6411535997477460/4966451133' },
 };
 const cap = window.Capacitor, native = !!cap?.isNativePlatform?.(), A = native ? cap.Plugins?.AdMob : null;
 const testing = window.AD_MODE !== 'production', ids = UNITS[testing ? 'test' : 'production'], RETRY = 20000;

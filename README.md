@@ -16,7 +16,7 @@
 - パッケージ名 `jp.techgym.uyuni`。[Capacitor](https://capacitorjs.com/) でゲームを同梱し、オフラインで遊べる。縦画面
 - `npm run build:app` が、アプリに要るファイルだけを `www/` に集める。`main` に push すると `.github/workflows/android.yml` が APK を作り、Release に載せる。署名鍵の Secrets（`ANDROID_KEYSTORE_BASE64` `ANDROID_KEYSTORE_PASSWORD` `ANDROID_KEY_ALIAS` `ANDROID_KEY_PASSWORD`）があれば、Google Play 用の AAB も作る
 - 広告は `js/ads.js`。バナーは題名・遊び方・一時停止・結果だけ、全画面は画面を移る時、リワードは日没のあとに1回だけ「＋15秒」。Web 版には出ない
-- **本番の広告 ID は未登録**。届いたら `js/ads.js` の `production` と、`tools/app-names.mjs` の `admob_app_id` を書き換えて `node tools/app-names.mjs`。空のままなら、本番のビルドでは広告が出ない
+- 本番の広告 ID は登録済み（アプリ ID は `tools/app-names.mjs`、広告ユニットは `js/ads.js` の `production`）。使うのは Google Play 用の AAB だけで、動作確認用の APK はテスト広告
 - アイコンは `tools/make-icons.py`、ホーム画面の名前（20言語）は `tools/app-names.mjs`
 
 ## 中身

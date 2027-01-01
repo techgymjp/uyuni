@@ -1,4 +1,4 @@
-import { createRideWorld } from './rideworld.js';
+import { createRideWorld, SMOKE } from './rideworld.js';
 import { createRide, bearing, PEOPLE, DAY } from './ride.js';
 import { sounds } from './ridesound.js';
 import * as audio from './audio.js';
@@ -71,7 +71,7 @@ function pin(e, key, o, over) {
 }
 function guide() {
   const far = p => Math.hypot(p.x - g.x, p.z - g.z), wait = g.people.filter(p => p.state === 0); pinMan.hidden = pinInn.hidden = true;
-  if (wait.length && !wait.some(p => far(p) < 260 && world.spot(p, 1))) { const n = wait.reduce((a, p) => far(p) < far(a) ? p : a); if (!goal || goal.state !== 0 || !wait.includes(goal) || far(n) < far(goal) * .75) { goal = n; pins.man = 0; } pin(pinMan, 'man', goal, 1); if (!pins.man) pinMan.hidden = true; }
+  if (wait.length && !wait.some(p => far(p) < 260 && world.spot(p, 1))) { const n = wait.reduce((a, p) => far(p) < far(a) ? p : a); if (!goal || goal.state !== 0 || !wait.includes(goal) || far(n) < far(goal) * .75) { goal = n; pins.man = 0; } pin(pinMan, 'man', goal, 1); pinMan.style.setProperty('--c', SMOKE[g.people.indexOf(goal)]); if (!pins.man) pinMan.hidden = true; }
   if (g.aboard || !wait.length) pin(pinInn, 'inn', { x: 0, z: 0 }, 6);
   const left = Math.max(0, Math.ceil(DAY - g.time)); $('time').textContent = (left / 60 | 0) + ':' + String(left % 60).padStart(2, '0'); $('timeBox').classList.toggle('few', left <= 10); $('left').textContent = left <= 10 && state === 'play' ? left : '';
 }
