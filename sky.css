@@ -13,3 +13,6 @@
 #result h2{font-size:clamp(44px,13vw,60px);font-variant-numeric:tabular-nums}#result p{font-size:20px}#result.win p{color:var(--hot);font-size:24px;font-weight:900}
 #shot canvas{object-position:50% 50%}
 #result .plain{padding-inline:8px}@media(max-width:370px){#result .plain{font-size:14.5px;gap:5px}#result .share svg{width:17px;height:17px}}
+#story{position:absolute;z-index:2;top:calc(13% + env(safe-area-inset-top));inset-inline:20px;margin:0;text-align:center;white-space:pre-line;color:#fff;font-size:23px;font-weight:800;line-height:1.6;text-shadow:0 2px 12px #0a2a66;pointer-events:none;animation:story 5.3s both}
+@keyframes story{0%{opacity:0}12%{opacity:1}82%{opacity:1}96%{opacity:0}}
+@media(max-width:370px){#story{font-size:18px;inset-inline:10px}}

@@ -7,7 +7,7 @@ import { SKY } from './i18n-sky.js';
 
 const SITE = 'https://techgymjp.github.io/uyuni/sky/', $ = id => document.getElementById(id);
 const pc = matchMedia('(hover:hover) and (pointer:fine)').matches, stage = $('stage'), view = $('view');
-let lang, t, world, run, state = 'boot', clock = 0, songT = 0, ready = false, failed = false, round = 0, best = 0, record = false, shot = false;
+let lang, t, world, run, state = 'boot', clock = 0, songT = 0, ready = false, failed = false, round = 0, best = 0, record = false, shot = false, told = false;
 try { best = +localStorage.getItem('uyuni.sky.best') || 0; } catch {}
 
 function setLang(l) {
@@ -25,20 +25,23 @@ for (const l of LANGS) $('lang').add(new Option(TEXT[l].name, l));
 $('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem('uyuni.lang', lang); } catch {} };
 
 function go(s) {
-  state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'dead';
+  state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'dead'; $('story').hidden = s !== 'intro';
   $('hint').classList.toggle('gone', s !== 'play');
 }
 function fresh() { run = createRun(); songT = 0; world.reset(round); }
 function toTitle() { audio.stopMusic(); fresh(); go('title'); }
+// 最初の1回だけ、短い場面を見せてから走り出す
+function start() { if (told) { begin(); return; } told = true; round = 0; fresh(); world.reset(1); go('intro'); }
 function begin() { round++; record = false; fresh(); audio.stopMusic(); audio.startMusic(.42); shown = -1; pips(); go('play'); }
 
 function flip() {
+  if (state === 'intro') { if (clock > .5) begin(); return; }
   if (state !== 'play' || !run.flip()) return;
-  world.flip(run.side); audio.play(run.side > 0 ? 'up' : 'down', .5); if (run.flips === 1) $('hint').classList.add('gone');
+  world.flip(run.side); audio.muffle(run.side < 0); audio.play(run.side > 0 ? 'up' : 'down', .5); if (run.flips === 1) $('hint').classList.add('gone');
 }
 view.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); audio.unlock(); flip(); });
 view.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
-addEventListener('keydown', e => { if (state === 'play' && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) { e.preventDefault(); if (!e.repeat) flip(); } });
+addEventListener('keydown', e => { if ((state === 'play' || state === 'intro') && ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) { e.preventDefault(); if (!e.repeat) flip(); } });
 
 // ---- 走っている間の表示
 let shown = -1;
@@ -68,7 +71,7 @@ $('share').onclick = async () => {
   open('https://x.com/intent/post?' + new URLSearchParams({ text, url }), '_blank', 'noopener');
 };
 const tap = (id, fn) => { $(id).onclick = () => { if (state === 'result' && clock < .35) return; audio.unlock(); audio.play('tap', .5); fn(); }; }; // 連打のまま押してしまうのを防ぐ
-$('start').onclick = () => { if (failed) { location.reload(); return; } audio.unlock(); begin(); };
+$('start').onclick = () => { if (failed) { location.reload(); return; } audio.unlock(); start(); };
 tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); }); tap('closeHow', () => { $('howto').hidden = true; });
 tap('again', begin); tap('home', toTitle);
 const paintSound = () => { $('sound').classList.toggle('muted', audio.isMuted()); $('sound').setAttribute('aria-pressed', !audio.isMuted()); };
@@ -85,6 +88,10 @@ function frame(now) {
   if (state === 'play') { // 拍がずれないよう、鳴っている曲の時刻へ少しずつ寄せる
     const m = audio.musicTime(); if (m !== null && m >= 0) { const e = m - songT; songT += Math.abs(e) > .25 ? e : e * .12; }
     world.measure(ms);
+  }
+  if (state === 'intro') {
+    const on = s => clock >= s && clock - dt < s; if (on(1.5)) audio.play('shield', .4); if (on(3.1)) audio.play('down', .5); if (on(4.65)) audio.play('up', .5);
+    world.intro(clock, dt); world.render(); if (clock > 5.3) begin(); return;
   }
   const quiet = state === 'title';
   if (quiet && run.auto()) world.flip(run.side);

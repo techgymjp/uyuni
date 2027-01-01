@@ -1,6 +1,6 @@
 // 音はファイルを使わず、開始前にすべて計算して用意しておく。
 export const RATE = 22050;
-let ctx, master, bgm, began = 0, muted = false;
+let ctx, master, bgm, low, began = 0, muted = false;
 const buf = {};
 try { muted = localStorage.getItem('uyuni.mute') === '1'; } catch {}
 
@@ -106,8 +106,10 @@ export function startMusic(vol = .22) {
   if (!ctx || bgm) return;
   bgm = ctx.createBufferSource(); const g = ctx.createGain();
   bgm.buffer = buf.bgm; bgm.loop = true; g.gain.value = vol;
-  bgm.connect(g).connect(master); bgm.start(); began = ctx.currentTime;
+  low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 11000; bgm.connect(g).connect(low).connect(master); bgm.start(); began = ctx.currentTime;
 }
+// 鏡の中では、曲が水の中のようにこもる
+export function muffle(on) { if (bgm && low) low.frequency.setTargetAtTime(on ? 750 : 11000, ctx.currentTime, .06); }
 export function stopMusic() { if (bgm) { try { bgm.stop(); } catch {} bgm = null; } }
 // 曲が始まってからの秒数。鳴っていない時は null
 export const musicTime = () => bgm && ctx.state === 'running' ? ctx.currentTime - began - (ctx.outputLatency || 0) : null;

@@ -24,3 +24,49 @@ ta: ['வானத்தில் நடை: உயுனி', 'கண்ணா�
 };
 export const SKY = {};
 for (const l in RAW) { if (RAW[l].length !== KEYS.length) throw new Error(l); SKY[l] = Object.fromEntries(KEYS.map((k, i) => [k, RAW[l][i]])); }
+// 2つの世界の説明と、始まりの一言
+const HOW2 = {
+ "ja": "地上にはサボテンと塩の山、鏡の空には月と雷雲があります。ない方の世界へ移って、よけます。",
+ "en": "Cacti and salt piles stand on the ground. Moons and storm clouds fill the sky in the mirror. Dodge them by switching worlds.",
+ "es": "En el suelo hay cactus y montones de sal. En el cielo del espejo hay lunas y nubes de tormenta. Esquívalos cambiando de mundo.",
+ "pt": "No chão há cactos e montes de sal. No céu do espelho há luas e nuvens de tempestade. Desvie trocando de mundo.",
+ "de": "Am Boden stehen Kakteen und Salzhaufen. Am Spiegelhimmel gibt es Monde und Gewitterwolken. Weiche aus, indem du die Welt wechselst.",
+ "fr": "Au sol, il y a des cactus et des tas de sel. Dans le ciel du miroir, des lunes et des nuages d’orage. Évitez-les en changeant de monde.",
+ "it": "A terra ci sono cactus e mucchi di sale. Nel cielo dello specchio ci sono lune e nubi temporalesche. Evitali cambiando mondo.",
+ "ko": "땅에는 선인장과 소금 더미가, 거울 속 하늘에는 달과 먹구름이 있습니다. 반대쪽 세계로 옮겨 피하세요.",
+ "id": "Di tanah ada kaktus dan gundukan garam. Di langit cermin ada bulan dan awan badai. Hindari dengan berpindah dunia.",
+ "ru": "На земле стоят кактусы и кучи соли, а в зеркальном небе — луны и грозовые тучи. Уклоняйтесь, переходя в другой мир.",
+ "vi": "Trên mặt đất có xương rồng và đống muối. Trên bầu trời trong gương có mặt trăng và mây giông. Hãy né bằng cách đổi thế giới.",
+ "tr": "Yerde kaktüsler ve tuz yığınları, aynadaki gökyüzünde aylar ve fırtına bulutları var. Dünya değiştirerek onlardan kaç.",
+ "th": "บนพื้นมีกระบองเพชรและกองเกลือ บนท้องฟ้าในกระจกมีดวงจันทร์และเมฆฝนฟ้าคะนอง สลับโลกเพื่อหลบ",
+ "ar": "على الأرض صبّار وأكوام ملح، وفي سماء المرآة أقمار وغيوم رعدية. تفادَها بالانتقال إلى العالم الآخر.",
+ "hi": "ज़मीन पर कैक्टस और नमक के ढेर हैं, आईने के आसमान में चाँद और तूफ़ानी बादल। दुनिया बदलकर इनसे बचें।",
+ "bn": "মাটিতে আছে ক্যাকটাস আর লবণের ঢিবি, আয়নার আকাশে চাঁদ আর ঝড়ের মেঘ। জগৎ বদলে এগুলো এড়ান।",
+ "ur": "زمین پر کیکٹس اور نمک کے ڈھیر ہیں، آئینے کے آسمان میں چاند اور طوفانی بادل۔ دنیا بدل کر ان سے بچیں۔",
+ "sw": "Ardhini kuna kaktasi na marundo ya chumvi. Kwenye anga la kioo kuna miezi na mawingu ya dhoruba. Yakwepe kwa kubadilisha dunia.",
+ "ta": "தரையில் கள்ளிச்செடிகளும் உப்புக் குவியல்களும், கண்ணாடி வானத்தில் நிலவுகளும் இடிமேகங்களும் உள்ளன. உலகம் மாறி அவற்றைத் தவிருங்கள்.",
+ "zh-Hant": "地面上有仙人掌和鹽堆，鏡中的天空有月亮和雷雲。切換到另一個世界來躲開。"
+};
+const STORY = {
+ "ja": "雨のあと、塩湖の水は\nもうひとつの空につながる",
+ "en": "After the rain, the lake\nopens onto another sky",
+ "es": "Después de la lluvia, el lago\nse abre a otro cielo",
+ "pt": "Depois da chuva, o lago\nse abre para outro céu",
+ "de": "Nach dem Regen öffnet sich der See\nzu einem anderen Himmel",
+ "fr": "Après la pluie, le lac\ns’ouvre sur un autre ciel",
+ "it": "Dopo la pioggia, il lago\nsi apre su un altro cielo",
+ "ko": "비가 그치면 소금 호수는\n또 하나의 하늘과 이어진다",
+ "id": "Setelah hujan, danau garam\nterhubung ke langit yang lain",
+ "ru": "После дождя озеро\nоткрывает путь в другое небо",
+ "vi": "Sau cơn mưa, mặt hồ\nmở ra một bầu trời khác",
+ "tr": "Yağmurdan sonra göl\nbaşka bir gökyüzüne açılır",
+ "th": "หลังฝนตก ทะเลสาบเกลือ\nเชื่อมไปสู่อีกท้องฟ้าหนึ่ง",
+ "ar": "بعد المطر، تنفتح البحيرة\nعلى سماء أخرى",
+ "hi": "बारिश के बाद झील\nएक दूसरे आसमान में खुलती है",
+ "bn": "বৃষ্টির পরে হ্রদটি\nআরেক আকাশে খুলে যায়",
+ "ur": "بارش کے بعد جھیل\nایک اور آسمان میں کھلتی ہے",
+ "sw": "Baada ya mvua, ziwa\nhufungukia anga jingine",
+ "ta": "மழைக்குப் பின் ஏரி\nஇன்னொரு வானத்துக்குத் திறக்கிறது",
+ "zh-Hant": "雨後的鹽湖，\n通往另一片天空"
+};
+for (const l in SKY) { if (!HOW2[l] || !STORY[l]) throw new Error(l); SKY[l].how2 = HOW2[l]; SKY[l].story = STORY[l]; }

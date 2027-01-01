@@ -24,7 +24,7 @@ export async function createLake(scene) {
   const salt = await loadTexture('salt.webp', false);
   salt.wrapS = salt.wrapT = T.RepeatWrapping; salt.anisotropy = 8;
   const skies = {}, u = {
-    sky: { value: null }, sky2: { value: null }, mixk: { value: 0 }, off: { value: new T.Vector3() }, salt: { value: salt }, sun: { value: new T.Vector3() }, amb: { value: new T.Vector3() }, lit: { value: new T.Vector3() },
+    sky: { value: null }, sky2: { value: null }, skyR: { value: null }, skyR2: { value: null }, rad: { value: 0 }, at: { value: new T.Vector3() }, floorK: { value: 1 }, mixk: { value: 0 }, off: { value: new T.Vector3() }, salt: { value: salt }, sun: { value: new T.Vector3() }, amb: { value: new T.Vector3() }, lit: { value: new T.Vector3() },
     haze: { value: new T.Vector3() }, wet: { value: 0 }, t: { value: 0 }, eye: { value: new T.Vector3() },
   };
   const dome = new T.Mesh(new T.SphereGeometry(600, 48, 24), new T.ShaderMaterial({
@@ -38,7 +38,9 @@ export async function createLake(scene) {
     depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: SKY + `
-    uniform sampler2D salt;uniform vec3 sun,amb,lit,haze,eye,off;uniform float wet,t;varying vec3 w;
+    uniform sampler2D salt,skyR,skyR2;uniform vec3 at;uniform float rad,floorK;
+    vec3 otherSky(vec3 d){float a=atan(d.x,-d.z)*.31830989,e=asin(clamp(d.y,0.,1.))*.81851114;vec2 q=vec2(.5+a,min(e,.995));vec3 c=texture2D(skyR,q).rgb;return mixk>0.?mix(c,texture2D(skyR2,q).rgb,mixk):c;}
+    uniform vec3 sun,amb,lit,haze,eye,off;uniform float wet,t;varying vec3 w;
     void main(){
       vec3 v=w-eye;float d=length(v);v/=d;vec2 p=w.xz+off.xz;
       vec3 a=texture2D(salt,p*.2).rgb,b=texture2D(salt,mat2(.8,.6,-.6,.8)*p*.043+.37).rgb;
@@ -55,7 +57,9 @@ export async function createLake(scene) {
         vec3 r=reflect(v,wn);r.y=abs(r.y);
         float f=clamp(pow(1.-max(-v.y,0.),2.6)*1.04,0.,1.);
         vec3 floorc=c*vec3(.62,.68,.72);
-        c=mix(c,mix(floorc,skyAt(r)*.965,.25+.75*f),wet);
+        vec3 s0=skyAt(r);
+        if(rad>0.){float e=rad-distance(w.xz,at.xz),o=smoothstep(0.,.5+rad*.06,e);s0=mix(s0,otherSky(r),o);floorc*=mix(1.,floorK,o);f=mix(f,max(f,.62),o);s0+=vec3(.5,.55,.6)*exp(-e*e*3.)*step(rad,60.);}
+        c=mix(c,mix(floorc,s0*.965,.25+.75*f),wet);
       }
       c=mix(c,haze,(1.-exp(-d*d*1.1e-5))*(1.-wet*.93));
       gl_FragColor=vec4(c,1.);
@@ -89,6 +93,9 @@ export async function createLake(scene) {
     },
     // k=0 で a、k=1 で b。空も光も、なめらかに移る（先に preload しておく）
     fade(a, b, k) { u.sky.value = skies[a]; u.sky2.value = skies[b]; u.mixk.value = k; lake.time = k < 1 ? a : b; blend(a, b, k); },
+    // 水面に、上とは別の空を映す。rad は at を中心に広がる範囲（0なら普通の鏡）
+    other(a, b, k) { u.skyR.value = skies[a]; u.skyR2.value = skies[b]; const f = n => n === 'night' ? .16 : .8; u.floorK.value = f(a) + (f(b) - f(a)) * k; },
+    open(rad, x = 0, z = 0) { u.rad.value = rad; u.at.value.set(x, 0, z); },
     setWet(k) { lake.wet = u.wet.value = k; shadowMat.opacity = lake.shade * (1 - k * .9); },
     update(camera, t) { u.t.value = t; u.eye.value.copy(camera.position); ground.position.set(camera.position.x, 0, camera.position.z); },
   };
