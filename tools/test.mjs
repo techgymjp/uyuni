@@ -48,3 +48,13 @@ test('最後の一台：人は障害物に埋まらず、時間で必ず終わ�
 });
 test('最後の一台：20言語のページがそろう', () => { for (const l of LANGS) { assert.ok(RIDE[l].shareText.includes('{n}') && RIDE[l].more.includes('{n}') && RIDE[l].spare.includes('{s}')); const h = readFileSync(new URL(`../${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`<html lang="${l}"`) && h.includes('ogp-ride.jpg') && !h.includes('{{')); } });
 test('前のURL ride/ は、新しい場所へ移る', () => { for (const l of LANGS) { const s = l === 'ja' ? '' : l + '/', h = readFileSync(new URL(`../ride/${s}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`location.replace("${s ? '../../' + s : '../'}"`) && h.includes(`og:url" content="https://techgymjp.github.io/uyuni/${s}"`)); } });
+test('写真のお題：正しい位置で満点、ずれると下がり、直す向きを教える', async () => {
+  const { SHOTS } = await import('../js/illusion.js'), { SHOT_TEXT } = await import('../js/i18n-shots.js');
+  for (const s of SHOTS) {
+    const x = s.sx * s.d; assert.equal(judge(s.d, x, s).score, 100, s.id); assert.ok(judge(s.d * 1.5, x * 1.5, s).score < 60, s.id);
+    for (const l of LANGS) assert.ok(SHOT_TEXT[l][s.id], l + s.id);
+    if (!s.tap) { assert.equal(judge(s.d * .6, x * .6, s).hint, 'far'); assert.equal(judge(s.d * 1.8, x * 1.8, s).hint, 'near'); assert.equal(judge(s.d, x + s.d * .12, s).hint, 'side'); }
+    if (s.cam) { assert.equal(judge(s.d, x, s, s.h * 1.6).hint, 'down'); assert.equal(judge(s.d, x, s, s.h * .6).hint, 'up'); assert.ok(judge(s.d, x, s, s.h * 1.5).score < 80, s.id); }
+    if (s.tap) { assert.ok(judge(s.d, 0, s, s.h, .04).score >= 80); assert.ok(judge(s.d, 0, s, s.h, .3).score < 35); }
+  }
+});

@@ -21,7 +21,7 @@
 
 ## 中身
 
-- `js/illusion.js` だまし絵の計算と判定。はまる距離、点数の厳しさはここ
+- `js/illusion.js` 写真の8つのお題と、だまし絵の計算・判定。文言は `js/i18n-shots.js`、小物は `js/props.js`（形は `tools/assets/props.py`、つまむ手は `pinch.py`）、一覧の見本は `tools/make-thumbs.js`。はまる距離、点数の厳しさはここ
 - `js/lake.js` 塩湖の景色（昼・夕焼け・星空、乾季・雨季の鏡）。ほかの遊びでも使える
 - `js/people.js` 人物と手。姿勢は `pose()` で付ける
 - `js/skyrun.js` 「空を歩く」の決まりごと（難しさ、当たり、星）。`js/skyworld.js` 画面、`js/sky.js` 進行、`js/skysound.js` 音、`js/i18n-sky.js` 文言

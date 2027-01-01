@@ -25,7 +25,7 @@ export async function createLake(scene) {
   salt.wrapS = salt.wrapT = T.RepeatWrapping; salt.anisotropy = 8;
   const skies = {}, u = {
     sky: { value: null }, sky2: { value: null }, skyR: { value: null }, skyR2: { value: null }, rad: { value: 0 }, at: { value: new T.Vector3() }, floorK: { value: 1 }, mixk: { value: 0 }, off: { value: new T.Vector3() }, salt: { value: salt }, sun: { value: new T.Vector3() }, amb: { value: new T.Vector3() }, lit: { value: new T.Vector3() },
-    haze: { value: new T.Vector3() }, wet: { value: 0 }, t: { value: 0 }, eye: { value: new T.Vector3() },
+    haze: { value: new T.Vector3() }, wet: { value: 0 }, rip: { value: 0 }, t: { value: 0 }, eye: { value: new T.Vector3() },
   };
   const dome = new T.Mesh(new T.SphereGeometry(600, 48, 24), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, depthTest: false, uniforms: u,
@@ -40,7 +40,7 @@ export async function createLake(scene) {
     fragmentShader: SKY + `
     uniform sampler2D salt,skyR,skyR2;uniform vec3 at;uniform float rad,floorK;
     vec3 otherSky(vec3 d){float a=atan(d.x,-d.z)*.31830989,e=asin(clamp(d.y,0.,1.))*.81851114;vec2 q=vec2(.5+a,min(e,.995));vec3 c=texture2D(skyR,q).rgb;return mixk>0.?mix(c,texture2D(skyR2,q).rgb,mixk):c;}
-    uniform vec3 sun,amb,lit,haze,eye,off;uniform float wet,t;varying vec3 w;
+    uniform vec3 sun,amb,lit,haze,eye,off;uniform float wet,t,rip;varying vec3 w;
     void main(){
       vec3 v=w-eye;float d=length(v);v/=d;vec2 p=w.xz+off.xz;
       vec3 a=texture2D(salt,p*.2).rgb,b=texture2D(salt,mat2(.8,.6,-.6,.8)*p*.043+.37).rgb;
@@ -52,7 +52,7 @@ export async function createLake(scene) {
       vec3 c=al*(amb+lit*max(dot(n,sun),0.));
       if(wet>.001){
         // 浅い水。低い角度ほど空を映し、足元では底の塩が透ける
-        vec2 q=p*1.3;float s=exp(-d*.07);
+        vec2 q=p*1.3;float s=exp(-d*.07)*(1.+rip*9.);
         vec3 wn=normalize(vec3((sin(q.x*2.1+t*.7+sin(q.y*1.7+t*.4))+.5*sin(q.y*5.3-t*1.1))*.0016*s,1.,(sin(q.y*2.4-t*.6+sin(q.x*1.3))+.5*sin(q.x*4.7+t))*.0016*s));
         vec3 r=reflect(v,wn);r.y=abs(r.y);
         float f=clamp(pow(1.-max(-v.y,0.),2.6)*1.04,0.,1.);

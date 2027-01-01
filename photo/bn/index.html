@@ -63,6 +63,12 @@
     </div>
   </section>
 
+  <section id="shots" class="screen" hidden>
+    <h2 data-t="shots"></h2>
+    <div id="grid"></div>
+    <button id="shotsBack" class="plain" data-t="back"></button>
+  </section>
+
   <section id="howto" class="screen" hidden>
     <h2 data-t="how">কীভাবে খেলবেন</h2>
     <ol>
@@ -81,10 +87,11 @@
     <div id="shot"></div>
     <div><h2 id="grade"></h2><p id="line"></p><p id="meter"><span data-t="meter"></span><b id="score"></b></p></div>
     <div class="acts">
-      <button id="again" class="big" data-t="retry"></button>
+      <button id="next" class="big" data-t="next"></button>
       <button id="share" class="plain share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span data-t="share"></span></button>
       <button id="save" class="plain" data-t="save"></button>
-      <button id="home" class="plain" style="grid-column:1/-1" data-t="home"></button>
+      <button id="again" class="plain" data-t="retry"></button>
+      <button id="list" class="plain" data-t="shots"></button>
     </div>
   </section>
 

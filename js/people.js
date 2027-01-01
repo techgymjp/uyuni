@@ -5,17 +5,18 @@ import { loadTexture } from './lake.js';
 const BONES = ['hips', 'spine', 'chest', 'head', 'uaL', 'laL', 'haL', 'uaR', 'laR', 'haR', 'ulL', 'llL', 'ftL', 'ulR', 'llR', 'ftR'];
 const PARENT = [-1, 0, 1, 2, 2, 4, 5, 2, 7, 8, 0, 10, 11, 0, 13, 14];
 
-export async function loadPeople() {
+export async function loadPeople(extra) { // extra: 「指でつまむ」手も読む（写真だけで使う）
   const zip = 'DecompressionStream' in self && !self.PLAIN_ASSETS; // 対応する端末では、縮めた方を読む
-  const [res, ...tex] = await Promise.all([fetch(new URL('../assets/people.bin' + (zip ? '.gz' : ''), import.meta.url)), ...['person_w', 'person_m', 'hand_w', 'hand_m'].map(f => loadTexture(f + '.webp'))]);
-  if (!res.ok) throw new Error('people ' + res.status);
-  const head = new Uint8Array(await res.clone().arrayBuffer(), 0, 2), packed = head[0] === 31 && head[1] === 139;
-  const bin = await (packed ? new Response(res.body.pipeThrough(new DecompressionStream('gzip'))) : res).arrayBuffer(), len = new DataView(bin).getUint32(0, true), base = 4 + len;
-  const info = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, len)));
+  const open = async f => { // 先頭に目次、その後ろに数の並び
+    const res = await fetch(new URL('../assets/' + f + '.bin' + (zip ? '.gz' : ''), import.meta.url)); if (!res.ok) throw new Error(f + ' ' + res.status);
+    let bin = await res.arrayBuffer(); const h = new Uint8Array(bin, 0, 2); if (h[0] === 31 && h[1] === 139) bin = await new Response(new Response(bin).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const len = new DataView(bin).getUint32(0, true), o = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, len))); for (const k in o) { o[k].bin = bin; o[k].base = 4 + len; } return o;
+  };
+  const [info, more, ...tex] = await Promise.all([open('people'), extra ? open('pinch') : {}, ...['person_w', 'person_m', 'hand_w', 'hand_m', ...(extra ? ['pinch_w'] : [])].map(f => loadTexture(f + '.webp'))]);
+  Object.assign(info, more);
   tex.forEach(t => { t.flipY = false; t.anisotropy = 4; });
-  const view = (K, o, n) => new K(bin, base + o, n);
   function geometry(o) {
-    const g = new T.BufferGeometry(), raw = view(Int16Array, o.p, o.n * 3), p = new Float32Array(o.n * 3);
+    const view = (K, at, n) => new K(o.bin, o.base + at, n), g = new T.BufferGeometry(), raw = view(Int16Array, o.p, o.n * 3), p = new Float32Array(o.n * 3);
     for (let i = 0; i < p.length; i++) p[i] = raw[i] * o.s;
     g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('uv', new T.BufferAttribute(view(Uint16Array, o.uv, o.n * 2), 2, true));
     g.setIndex(new T.BufferAttribute(view(Uint16Array, o.ix, o.i), 1));
@@ -56,7 +57,7 @@ export async function loadPeople() {
       show(v, ghost = .8) { mesh.visible = v; shadow.visible = v && lake.wet < .99; mirror.visible = v && lake.wet > .01 && ghost > 0; veil.visible = mirror.visible; mm.opacity = ghost * lake.wet; mm.alphaTest = Math.max(.01, .45 * mm.opacity); },
       hideLeftArm(h) { geo.setDrawRange(0, h ? o.body : Infinity); },
       // 角度は、真下に下ろした腕が0、真横が1.57、真上が3.14
-      pose({ armL = .16, armR = .16, foreL = 0, foreR = 0, swingL = 0, swingR = 0, legL = 0, legR = 0, kneeL = 0, kneeR = 0, spread = 0, elbow = 0, lean = 0, tilt = 0, head = 0, nod = 0, turn = 0 }) {
+      pose({ armL = .16, armR = .16, foreL = 0, foreR = 0, swingL = 0, swingR = 0, legL = 0, legR = 0, kneeL = 0, kneeR = 0, spread = 0, elbow = 0, lean = 0, tilt = 0, head = 0, nod = 0, turn = 0, toe = 0 }) {
         const up = a => Math.max(0, a - 1.35) * .22;
         B.uaL.rotation.set(swingL, 0, armL - rest); B.uaR.rotation.set(swingR, 0, rest - armR);
         B.laL.rotation.set(-Math.abs(foreL) * .3 - .12, 0, foreL); B.laR.rotation.set(-Math.abs(foreR) * .3 - .12, 0, -foreR);
@@ -64,7 +65,7 @@ export async function loadPeople() {
           B.laL.quaternion.setFromAxisAngle(axis.set(Math.cos(rest), Math.sin(rest), 0), -elbow); B.laR.quaternion.setFromAxisAngle(axis.set(Math.cos(rest), -Math.sin(rest), 0), -elbow);
         }
         B.ulL.rotation.set(legL, 0, spread - .06); B.ulR.rotation.set(legR, 0, .06 - spread);
-        B.llL.rotation.x = kneeL; B.llR.rotation.x = kneeR; B.ftL.rotation.x = -(legL + kneeL) * .5; B.ftR.rotation.x = -(legR + kneeR) * .5;
+        B.llL.rotation.x = kneeL; B.llR.rotation.x = kneeR; B.ftL.rotation.x = -(legL + kneeL) * .5; B.ftR.rotation.x = -(legR + kneeR) * .5; if (toe) { B.ftL.rotation.x += toe; B.ftR.rotation.x += toe; }
         B.hips.rotation.set(lean * .4, 0, tilt); B.spine.rotation.set(lean * .3, turn * .5, 0); B.chest.rotation.set(lean * .3, turn * .5, (up(armR) - up(armL)) * .3);
         B.head.rotation.set(nod - lean * .5, -turn * .5, head - tilt * .7);
       },
@@ -91,7 +92,7 @@ export async function loadPeople() {
   }
   // 手のひら。肌の透け感と光は、画像に焼き込み済み
   function hand(kind) {
-    const o = info['hand_' + kind], m = new T.Mesh(geometry(o), new T.MeshBasicMaterial({ map: tex[kind === 'w' ? 2 : 3] }));
+    const o = info[kind === 'pinch' ? 'pinch_w' : 'hand_' + kind], m = new T.Mesh(geometry(o), new T.MeshBasicMaterial({ map: tex[kind === 'pinch' ? 4 : kind === 'w' ? 2 : 3] }));
     m.userData.shoulder = o.shoulder; return m;
   }
   return { person, hand, bake, hip: info.person_w.joints[0][1] };
