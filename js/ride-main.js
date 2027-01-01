@@ -33,7 +33,7 @@ function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = wate
 function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
 function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
 function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
-function begin() { slow = 0; geared = {}; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+function begin() { slow = 0; geared = {}; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.58, { band: .8, beat: 0, pipes: .3, dusk: 0 }); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
 
 // ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
 let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
@@ -97,7 +97,10 @@ function frame(now) {
   if (state === 'play') {
     world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
     if (!boosted && clock > 7 && $('hint').textContent !== t.hint2) { $('hint').textContent = t.hint2; $('hint').classList.remove('gone'); } // 加速のこつは、走り慣れてから出す
-    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + Math.min(v, 75) * .027 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
+    const v = Math.hypot(g.vx, g.vz); 
+    // 走るほど打楽器が、人を乗せるほど笛が、日が傾くほど弦が加わる。跳んでいる間は、曲が遠のく
+    const late = Math.max(0, Math.min(1, (g.time / DAY - .45) / .4)); audio.mix('beat', Math.min(1, Math.max(0, (v - 18) / 30)) * .85 + (g.boost > 0 ? .15 : 0), .3); audio.mix('pipes', .35 + .65 * Math.min(1, g.aboard / 3)); audio.mix('dusk', late, 1); audio.muffle(g.y > .6, 1400);
+    motor?.set(.07 + v * .0018, (g.y > .1 ? 1.25 : 1) * (.8 + Math.min(v, 75) * .027 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') compass();
   if (state === 'intro' && clock > 5) begin();

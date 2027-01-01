@@ -11,7 +11,7 @@
 - `js/lake.js` 塩湖の景色（昼・夕焼け・星空、乾季・雨季の鏡）。ほかの遊びでも使える
 - `js/people.js` 人物と手。姿勢は `pose()` で付ける
 - `js/skyrun.js` 「空を歩く」の決まりごと（難しさ、当たり、星）。`js/skyworld.js` 画面、`js/sky.js` 進行、`js/skysound.js` 音、`js/i18n-sky.js` 文言
-- `js/ride.js` 「最後の一台」の決まりごと。`js/rideworld.js` 画面、`js/ride-main.js` 進行、`js/ridesound.js` 音、`js/i18n-ride.js` 文言
+- `js/ride.js` 「最後の一台」の決まりごと。`js/rideworld.js` 画面、`js/ride-main.js` 進行、`js/ridesound.js` 音、`js/ridemusic.js` 曲、`js/i18n-ride.js` 文言
 - `js/truck.js` 軽トラックの読み込みと質感。形は `tools/build-truck.py` で作る
 - `js/world.js` 手のひらの写真の場面と、種明かしのカメラ
 - `js/main.js` 操作と画面の流れ

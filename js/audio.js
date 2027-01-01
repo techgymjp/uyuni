@@ -1,5 +1,6 @@
 // 音はファイルを使わず、開始前にすべて計算して用意しておく。
 export const RATE = 22050;
+let parts = {};
 let ctx, master, bgm, low, began = 0, muted = false;
 const buf = {};
 try { muted = localStorage.getItem('uyuni.mute') === '1'; } catch {}
@@ -108,16 +109,19 @@ export function loop(name) {
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start();
   return { set(v, r) { g.gain.setTargetAtTime(v, ctx.currentTime, .06); s.playbackRate.setTargetAtTime(r, ctx.currentTime, .05); }, stop() { g.gain.setTargetAtTime(0, ctx.currentTime, .12); s.stop(ctx.currentTime + .7); } };
 }
-export function startMusic(vol = .22) {
+// layers に { 名前: 最初の音量 } を渡すと、重ねた曲を同時に始める。音量は mix で変える
+export function startMusic(vol = .22, layers = { bgm: 1 }) {
   if (!ctx || bgm) return;
-  bgm = ctx.createBufferSource(); const g = ctx.createGain();
-  bgm.buffer = buf.bgm; bgm.loop = true; g.gain.value = vol;
-  low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 11000; bgm.connect(g).connect(low).connect(master); bgm.start(); began = ctx.currentTime;
+  const at = ctx.currentTime + .03, out = ctx.createGain(); out.gain.value = vol; parts = {};
+  low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 11000; out.connect(low).connect(master);
+  for (const k in layers) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[k]; s.loop = true; g.gain.value = layers[k]; s.connect(g).connect(out); s.start(at); parts[k] = { s, g, v: layers[k] }; }
+  bgm = out; began = at;
 }
-export function musicRate(r) { if (bgm) bgm.playbackRate.setTargetAtTime(r, ctx.currentTime, .4); }
+export function mix(name, v, sec = .5) { const p = bgm && parts[name]; if (p && Math.abs(p.v - v) > .01) { p.v = v; p.g.gain.setTargetAtTime(v, ctx.currentTime, sec); } }
+export function musicRate(r) { if (bgm) for (const k in parts) parts[k].s.playbackRate.setTargetAtTime(r, ctx.currentTime, .4); }
 // 鏡の中では、曲が水の中のようにこもる
-export function muffle(on) { if (bgm && low) low.frequency.setTargetAtTime(on ? 750 : 11000, ctx.currentTime, .06); }
-export function stopMusic() { if (bgm) { try { bgm.stop(); } catch {} bgm = null; } }
+export function muffle(on, f = 750) { if (bgm && low) low.frequency.setTargetAtTime(on ? f : 11000, ctx.currentTime, .06); }
+export function stopMusic(fade = .03) { if (!bgm) return; const t = ctx.currentTime; bgm.gain.setTargetAtTime(0, t, fade); for (const k in parts) parts[k].s.stop(t + fade * 6); bgm = null; }
 // 曲が始まってからの秒数。鳴っていない時は null
 export const musicTime = () => bgm && ctx.state === 'running' ? ctx.currentTime - began - (ctx.outputLatency || 0) : null;
 export const isMuted = () => muted;
