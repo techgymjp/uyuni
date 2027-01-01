@@ -22,8 +22,8 @@
 <meta name="twitter:title" content="{{title}}">
 <meta name="twitter:description" content="{{desc}}">
 <meta name="twitter:image" content="{{site}}assets/ogp-ride.jpg">
-<link rel="icon" href="{{root}}assets/icon.png" type="image/png">
-<link rel="apple-touch-icon" href="{{root}}assets/icon.png">
+<link rel="icon" href="{{root}}assets/icon-ride.png" type="image/png">
+<link rel="apple-touch-icon" href="{{root}}assets/icon-ride.png">
 <link rel="modulepreload" href="{{root}}vendor/three.slim.js">
 <link rel="stylesheet" href="{{root}}style.css">
 <link rel="stylesheet" href="{{root}}sky.css">
@@ -51,8 +51,21 @@
     <div class="menu">
       <button id="start" class="big" disabled>{{loading}}</button>
       <button id="openHow" class="plain" data-t="how">{{how}}</button>
+      <a id="photo" class="plain" href="{{root}}photo/{{sub}}" data-t="photo">{{photo}}</a>
       <label class="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><select id="lang"></select></label>
+      <p id="about" hidden><span id="version" dir="ltr"></span><a id="privacy" target="_blank" rel="noopener" data-t="privacy"></a><button id="adSettings" data-t="adSettings" hidden></button></p>
     </div>
+  </section>
+
+  <section id="pause" class="screen" hidden>
+    <h2 data-t="paused"></h2>
+    <div class="menu"><button id="resume" class="big" data-t="resume"></button><button id="quit" class="plain" data-t="home"></button></div>
+  </section>
+
+  <section id="offer" hidden>
+    <p data-t="offer"></p>
+    <button id="watch" class="big" data-t="watch"></button><button id="noAd" class="plain" data-t="skip"></button>
+    <i></i>
   </section>
 
   <section id="howto" class="screen" hidden>

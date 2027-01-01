@@ -2,8 +2,10 @@ import { createWorld } from './world.js';
 import { judge, MATCH } from './illusion.js';
 import * as audio from './audio.js';
 import { TEXT, LANGS, RTL, detect } from './i18n.js';
+import { RIDE } from './i18n-ride.js';
+import * as ads from './ads.js';
 
-const SITE = 'https://techgymjp.github.io/uyuni/';
+const SITE = 'https://techgymjp.github.io/uyuni/photo/';
 const $ = id => document.getElementById(id);
 const pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -22,7 +24,7 @@ function setLang(l) {
   $('how1').textContent = pc ? t.how1pc : t.how1; // 指で遊ぶ端末には、パソコンの操作を出さない
   $('start').textContent = failed ? t.error : ready ? t.start : t.loading;
   $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang);
-  $('lang').value = l;
+  $('lang').value = l; $('ride').textContent = RIDE[l].title.split(/\s*[:：]\s*/)[0]; ads.link($('ride'), '', l);
   if (result) showResult();
 }
 for (const l of LANGS) $('lang').add(new Option(TEXT[l].name, l));
@@ -39,8 +41,12 @@ function go(s) {
   state = s; clock = 0;
   show('title', s === 'title'); show('howto', s === 'how'); show('print', s === 'print');
   show('skip', s === 'print' || s === 'reveal'); show('result', s === 'result'); show('dist', false);
-  $('hint').classList.toggle('gone', s !== 'play' || touched);
+  $('hint').classList.toggle('gone', s !== 'play' || touched); screens();
 }
+// アプリだけの広告。バナーは題名・遊び方・結果だけ、全画面は画面を移る時
+const screens = () => ads.banner(state === 'title' || state === 'result' || !$('howto').hidden);
+let busy = false;
+async function turn(fn) { if (busy) return; busy = true; await ads.interstitial(); busy = false; fn(); }
 function toTitle() {
   result = null; world.st.orbit = 0; world.st.mode = 'pose'; world.setLooks(0, 1); world.place(MATCH, 0); go('title');
 }
@@ -107,13 +113,21 @@ $('skip').onclick = () => { audio.unlock(); if (state === 'print' && clock > .4)
 
 // ---- 送る・残す
 $('share').onclick = async () => {
-  const url = SITE + (lang === 'ja' ? '' : lang + '/'), text = t.shareText.replace('{n}', result.score) + ' #techgym';
+  const url = SITE + (lang === 'ja' ? '' : lang + '/'), text = t.shareText.replace('{n}', result.score) + ' #techgym', app = ads.plugin('Share');
+  if (app) { try { await app.share({ text, url }); } catch {} return; }
   if (navigator.share && !pc) {
     try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   open('https://x.com/intent/post?' + new URLSearchParams({ text, url }), '_blank', 'noopener');
 };
 $('save').onclick = () => shot.toBlob(async b => {
+  const fs = ads.plugin('Filesystem');
+  if (fs) { // アプリでは、一時ファイルを共有メニューに渡し、保存先を選んでもらう。写真の権限は使わない
+    try {
+      const data = await new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.onerror = j; f.readAsDataURL(b); });
+      const { uri } = await fs.writeFile({ path: 'uyuni.jpg', data, directory: 'CACHE' }); await ads.plugin('Share').share({ files: [uri] });
+    } catch {} return;
+  }
   const file = new File([b], 'uyuni.jpg', { type: 'image/jpeg' });
   if (!pc && navigator.canShare?.({ files: [file] })) { // スマホは、端末の保存メニューを開く
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -125,11 +139,13 @@ $('save').onclick = () => shot.toBlob(async b => {
 const tap = (id, fn) => { $(id).onclick = () => { audio.unlock(); audio.play('tap', .5); fn(); }; };
 $('start').onclick = () => {
   if (failed) { location.reload(); return; }
-  audio.unlock(); audio.startMusic(); audio.play('tap', .5); newRound();
+  audio.unlock(); turn(() => { audio.startMusic(); audio.play('tap', .5); newRound(); });
 };
-tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); });
-tap('closeHow', () => { $('howto').hidden = true; });
-tap('again', newRound); tap('home', toTitle);
+tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); screens(); });
+const closeHow = () => turn(() => { $('howto').hidden = true; screens(); });
+tap('closeHow', closeHow); tap('again', () => turn(newRound)); tap('home', () => turn(toTitle));
+// 戻るボタン。題名の画面では「最後の一台」へ戻る
+ads.plugin('App')?.addListener('backButton', () => { if (busy) return; if (!$('howto').hidden) closeHow(); else if (state === 'title' || state === 'boot') $('ride').click(); else turn(toTitle); });
 const paintSound = () => { $('sound').classList.toggle('muted', audio.isMuted()); $('sound').setAttribute('aria-pressed', !audio.isMuted()); };
 $('sound').onclick = () => { audio.toggleMute(); audio.unlock(); paintSound(); }; paintSound();
 
@@ -191,4 +207,4 @@ new ResizeObserver(fit).observe(stage);
   $('start').disabled = false; $('start').textContent = failed ? t.error : t.start;
 })();
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
-if (new URLSearchParams(location.search).has('debug')) window.uyuni = { get world() { return world; }, get state() { return state; }, get result() { return result; }, audio, toResult };
+if (new URLSearchParams(location.search).has('debug')) window.uyuni = { get world() { return world; }, get state() { return state; }, get result() { return result; }, audio, toResult }; // @web-only

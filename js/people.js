@@ -6,7 +6,7 @@ const BONES = ['hips', 'spine', 'chest', 'head', 'uaL', 'laL', 'haL', 'uaR', 'la
 const PARENT = [-1, 0, 1, 2, 2, 4, 5, 2, 7, 8, 0, 10, 11, 0, 13, 14];
 
 export async function loadPeople() {
-  const zip = 'DecompressionStream' in self; // 対応する端末では、縮めた方を読む
+  const zip = 'DecompressionStream' in self && !self.PLAIN_ASSETS; // 対応する端末では、縮めた方を読む
   const [res, ...tex] = await Promise.all([fetch(new URL('../assets/people.bin' + (zip ? '.gz' : ''), import.meta.url)), ...['person_w', 'person_m', 'hand_w', 'hand_m'].map(f => loadTexture(f + '.webp'))]);
   if (!res.ok) throw new Error('people ' + res.status);
   const head = new Uint8Array(await res.clone().arrayBuffer(), 0, 2), packed = head[0] === 31 && head[1] === 139;

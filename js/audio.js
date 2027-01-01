@@ -96,7 +96,10 @@ export async function loadSounds(onStep, recipes = photo) {
     await new Promise(r => setTimeout(r));
   }
 }
-export function unlock() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+// 一時停止や広告の間は、すべての音を止める
+let held = false;
+export function hold(on) { held = on; if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }
+export function unlock() { if (ctx && !held && ctx.state !== 'running') ctx.resume().catch(() => {}); }
 export function play(name, vol = 1, rate = 1) {
   if (!ctx || muted || ctx.state !== 'running' || !buf[name]) return;
   const s = ctx.createBufferSource(), g = ctx.createGain();
@@ -135,5 +138,5 @@ let awake = false;
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
   if (document.hidden) { awake = ctx.state === 'running'; ctx.suspend().catch(() => {}); }
-  else if (awake) ctx.resume().catch(() => {});
+  else if (awake && !held) ctx.resume().catch(() => {});
 });

@@ -8,7 +8,7 @@ const S = (x, z) => [x * .80, 1.13, z, -x * 1.12, 0];
 export const SEATS = [[-.38, .81, -.22, Math.PI + .3, 1], S(1, 1.66), S(-1, 1.66), [.38, .81, -.22, Math.PI - .3, 1], S(1, 1.16), S(-1, 1.16), S(1, .66), S(-1, .66), S(-1, .20), S(1, .20)];
 
 export async function loadTruck(lake) {
-  const zip = 'DecompressionStream' in self, res = await fetch(new URL('../assets/truck.bin' + (zip ? '.gz' : ''), import.meta.url)); if (!res.ok) throw new Error('truck ' + res.status);
+  const zip = 'DecompressionStream' in self && !self.PLAIN_ASSETS, res = await fetch(new URL('../assets/truck.bin' + (zip ? '.gz' : ''), import.meta.url)); if (!res.ok) throw new Error('truck ' + res.status);
   let bin = await res.arrayBuffer(); const h = new Uint8Array(bin, 0, 2); if (h[0] === 31 && h[1] === 139) bin = await new Response(new Response(bin).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const len = new DataView(bin).getUint32(0, true), base = 4 + len, info = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, len)));
   const geo = name => {

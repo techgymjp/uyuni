@@ -15,7 +15,7 @@ test('20言語がそろい、OGPがある', () => {
   assert.equal(LANGS.length, 20);
   for (const l of LANGS) {
     assert.ok(TEXT[l].shareText.includes('{n}'), l); assert.match(TEXT[l].title, /[:：]/);
-    const h = readFileSync(new URL(`../${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8');
+    const h = readFileSync(new URL(`../photo/${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8');
     assert.ok(h.includes(`<html lang="${l}"`) && h.includes('og:image') && h.includes('summary_large_image') && !h.includes('{{'));
   }
 });
@@ -46,4 +46,5 @@ test('最後の一台：全員を助けられる配置があり、乗せる人�
 test('最後の一台：人は障害物に埋まらず、時間で必ず終わる', () => {
   for (let s = 1; s <= 80; s++) { const g = createRide(seeded(s)); for (const p of g.people) { for (const o of [...g.rocks, ...g.pools]) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) > o.r + 8); } assert.equal(g.rocks.length, 46); assert.equal(g.pools.length, 22); while (!g.done) g.step(1 / 30, Math.sin(g.time * s)); assert.ok(g.time <= DAY + .1 && Number.isFinite(g.x + g.z)); }
 });
-test('最後の一台：20言語のページがそろう', () => { for (const l of LANGS) { assert.ok(RIDE[l].shareText.includes('{n}') && RIDE[l].more.includes('{n}') && RIDE[l].spare.includes('{s}')); const h = readFileSync(new URL(`../ride/${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`<html lang="${l}"`) && h.includes('ogp-ride.jpg') && !h.includes('{{')); } });
+test('最後の一台：20言語のページがそろう', () => { for (const l of LANGS) { assert.ok(RIDE[l].shareText.includes('{n}') && RIDE[l].more.includes('{n}') && RIDE[l].spare.includes('{s}')); const h = readFileSync(new URL(`../${l === 'ja' ? '' : l + '/'}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`<html lang="${l}"`) && h.includes('ogp-ride.jpg') && !h.includes('{{')); } });
+test('前のURL ride/ は、新しい場所へ移る', () => { for (const l of LANGS) { const s = l === 'ja' ? '' : l + '/', h = readFileSync(new URL(`../ride/${s}index.html`, import.meta.url), 'utf8'); assert.ok(h.includes(`location.replace("${s ? '../../' + s : '../'}"`) && h.includes(`og:url" content="https://techgymjp.github.io/uyuni/${s}"`)); } });

@@ -8,7 +8,8 @@ canvas{display:block}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 button,select{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-offset:3px}
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));text-align:center}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom) + var(--banner-h,0px));text-align:center}
+a.plain{display:grid;place-items:center;text-decoration:none}
 .big{min-height:58px;padding:10px 26px;border-radius:29px;background:var(--hot);color:#fff;font-size:21px;font-weight:800;line-height:1.25}
 .big:active,.plain:active{transform:translateY(2px)}
 .plain{min-height:50px;padding:8px 20px;border-radius:25px;background:#e3eefa;color:var(--ink);line-height:1.25}
@@ -57,3 +58,6 @@ h1:is(:lang(th),:lang(hi),:lang(bn),:lang(ta),:lang(ur),:lang(ar)){line-height:1
 #again{order:-1}
 @media(max-height:620px){.acts .big{min-height:48px}.plain{min-height:44px}h1{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){#flash.go{animation-duration:.2s}#print .paper{animation:none}}
+/* 題名の画面。2つの小さいボタンを横に並べ、言語は地色を敷いて読みやすくする */
+#title .menu{grid-template-columns:1fr 1fr;gap:10px;width:min(100%,340px)}#title .menu>*{grid-column:1/-1}#title .menu>.plain{grid-column:auto;padding-inline:10px;font-size:15.5px;text-wrap:balance}
+#title .lang{justify-self:center;padding:0 14px;border-radius:22px;background:#ffffffd0}

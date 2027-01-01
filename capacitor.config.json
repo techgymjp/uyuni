@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.uyuni",
+  "appName": "最後の一台",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0a3f9e"
+  }
+}

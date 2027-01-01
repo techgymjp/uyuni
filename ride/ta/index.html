@@ -5,34 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>கடைசி வண்டி: உயுனி</title>
 <meta name="description" content="உப்பு ஏரியில் பத்துப் பேர் சிக்கியுள்ளனர். சூரியன் மறைவதற்குள் அனைவரையும் விடுதிக்கு அழைத்து வாருங்கள்.">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=../../ta/">
 <meta name="theme-color" content="#0a3f9e">
-<link rel="canonical" href="https://techgymjp.github.io/uyuni/ride/ta/">
-<link rel="alternate" hreflang="ja" href="https://techgymjp.github.io/uyuni/ride/">
-<link rel="alternate" hreflang="en" href="https://techgymjp.github.io/uyuni/ride/en/">
-<link rel="alternate" hreflang="es" href="https://techgymjp.github.io/uyuni/ride/es/">
-<link rel="alternate" hreflang="pt" href="https://techgymjp.github.io/uyuni/ride/pt/">
-<link rel="alternate" hreflang="de" href="https://techgymjp.github.io/uyuni/ride/de/">
-<link rel="alternate" hreflang="fr" href="https://techgymjp.github.io/uyuni/ride/fr/">
-<link rel="alternate" hreflang="it" href="https://techgymjp.github.io/uyuni/ride/it/">
-<link rel="alternate" hreflang="ko" href="https://techgymjp.github.io/uyuni/ride/ko/">
-<link rel="alternate" hreflang="zh-Hant" href="https://techgymjp.github.io/uyuni/ride/zh-Hant/">
-<link rel="alternate" hreflang="id" href="https://techgymjp.github.io/uyuni/ride/id/">
-<link rel="alternate" hreflang="ru" href="https://techgymjp.github.io/uyuni/ride/ru/">
-<link rel="alternate" hreflang="vi" href="https://techgymjp.github.io/uyuni/ride/vi/">
-<link rel="alternate" hreflang="tr" href="https://techgymjp.github.io/uyuni/ride/tr/">
-<link rel="alternate" hreflang="th" href="https://techgymjp.github.io/uyuni/ride/th/">
-<link rel="alternate" hreflang="ar" href="https://techgymjp.github.io/uyuni/ride/ar/">
-<link rel="alternate" hreflang="hi" href="https://techgymjp.github.io/uyuni/ride/hi/">
-<link rel="alternate" hreflang="bn" href="https://techgymjp.github.io/uyuni/ride/bn/">
-<link rel="alternate" hreflang="ur" href="https://techgymjp.github.io/uyuni/ride/ur/">
-<link rel="alternate" hreflang="sw" href="https://techgymjp.github.io/uyuni/ride/sw/">
-<link rel="alternate" hreflang="ta" href="https://techgymjp.github.io/uyuni/ride/ta/">
-<link rel="alternate" hreflang="x-default" href="https://techgymjp.github.io/uyuni/ride/">
+<link rel="canonical" href="https://techgymjp.github.io/uyuni/ta/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="கடைசி வண்டி: உயுனி">
 <meta property="og:title" content="கடைசி வண்டி: உயுனி">
 <meta property="og:description" content="உப்பு ஏரியில் பத்துப் பேர் சிக்கியுள்ளனர். சூரியன் மறைவதற்குள் அனைவரையும் விடுதிக்கு அழைத்து வாருங்கள்.">
-<meta property="og:url" content="https://techgymjp.github.io/uyuni/ride/ta/">
+<meta property="og:url" content="https://techgymjp.github.io/uyuni/ta/">
 <meta property="og:image" content="https://techgymjp.github.io/uyuni/assets/ogp-ride.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,62 +23,7 @@
 <meta name="twitter:title" content="கடைசி வண்டி: உயுனி">
 <meta name="twitter:description" content="உப்பு ஏரியில் பத்துப் பேர் சிக்கியுள்ளனர். சூரியன் மறைவதற்குள் அனைவரையும் விடுதிக்கு அழைத்து வாருங்கள்.">
 <meta name="twitter:image" content="https://techgymjp.github.io/uyuni/assets/ogp-ride.jpg">
-<link rel="icon" href="../../assets/icon.png" type="image/png">
-<link rel="apple-touch-icon" href="../../assets/icon.png">
-<link rel="modulepreload" href="../../vendor/three.slim.js">
-<link rel="stylesheet" href="../../style.css">
-<link rel="stylesheet" href="../../sky.css">
-<link rel="stylesheet" href="../../ride.css">
+<script>location.replace("../../ta/" + location.search + location.hash)</script>
 </head>
-<body>
-<main id="stage">
-  <canvas id="view"></canvas>
-  <div id="hud" dir="ltr" hidden>
-    <div id="nums" aria-hidden="true">
-      <span id="timeBox"><svg viewBox="0 0 30 24"><path d="M7 18a8 8 0 0 1 16 0z" fill="#ffc93a"/><path d="M2 19h26M15 3v3M4.500 8l2 2M25.500 8l-2 2" fill="none" stroke="#ffc93a" stroke-width="2.600" stroke-linecap="round"/></svg><b id="time"></b></span>
-      <span id="safeBox"><svg viewBox="0 0 30 24"><path d="M3 13 15 3l12 10M7 11v10h16V11" fill="none" stroke="#ffc93a" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="safe"></b></span>
-    </div>
-    <b id="left"></b>
-  </div>
-  <div id="pinMan" class="pin" aria-hidden="true" hidden><svg viewBox="-36 -26 72 52"><path class="ar" d="M-35 0l13-11v22z"/><circle r="21"/><path class="in" d="M0-11a4 4 0 1 0 .01 0M-10-13l6 9v9l-2 11m16-29-6 9v9l2 11M-4-3h8"/></svg></div>
-  <div id="pinInn" class="pin" aria-hidden="true" hidden><svg viewBox="-36 -26 72 52"><path class="ar" d="M-35 0l13-11v22z"/><circle r="21"/><path class="in" d="M-13 0 0-12 13 0M-9-3v13H9V-3M0 10V3"/></svg></div>
-  <div id="swipe" class="gone" aria-hidden="true"><svg class="tch" viewBox="0 0 160 84"><path d="M26 22H8m7-8-8 8 8 8M134 22h18m-7-8 8 8-8 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g class="fin"><circle cx="80" cy="22" r="15" fill="#fff" opacity=".4"/><path d="M73 24a7 7 0 0 1 14 0v20l15 4c6 2 8 6 7 12l-3 20H78L62 60c-4-6 3-11 8-7l3 3z" fill="#fff" stroke="#0b2256" stroke-width="3" stroke-linejoin="round"/></g></svg><svg class="key" viewBox="0 0 120 56"><g fill="#fff" stroke="#0b2256" stroke-width="3"><rect x="6" y="5" width="48" height="46" rx="10"/><rect x="66" y="5" width="48" height="46" rx="10"/></g><path d="M42 28H20m8-8-8 8 8 8M78 28h22m-8-8 8 8-8 8" fill="none" stroke="#0b2256" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <p id="hint" data-t="hint" class="gone"></p>
-
-  <p id="story" data-t="story" hidden></p>
-
-  <section id="title" class="screen">
-    <h1>கடைசி வண்டி<small>உயுனி</small></h1>
-    <div class="menu">
-      <button id="start" class="big" disabled>தயாராகிறது</button>
-      <button id="openHow" class="plain" data-t="how">எப்படி விளையாடுவது</button>
-      <label class="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><select id="lang"></select></label>
-    </div>
-  </section>
-
-  <section id="howto" class="screen" hidden>
-    <h2 data-t="how">எப்படி விளையாடுவது</h2>
-    <ol>
-      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#fff" d="M0 40h72v32H0z"/><path d="M17 52V41l6-11h26l6 11v11z" fill="#12807b"/><path d="M26 33h20l4 8H22z" fill="#0b2a5c"/><path d="M19 50h9v8h-9zm25 0h9v8h-9z" fill="#222"/><path d="M19 44h6v4h-6zm28 0h6v4h-6z" fill="#e33"/><path d="M12 22 4 15l8-7M60 22l8-7-8-7M5 15h18m26 0h18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="how1"></span></li>
-      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#fff" d="M0 40h72v32H0z"/><path d="M44 56c-8-14 8-18 2-30-3-7 2-13 10-18 8 5 2 12 1 19-1 12-6 14-9 29z" fill="#e2412b"/><g fill="#f7b21b"><circle cx="27" cy="33" r="5"/><path d="M22 58V44a5 5 0 0 1 10 0v14z"/><path d="m22 44-7-12m17 12 7-12" stroke="#f7b21b" stroke-width="4" stroke-linecap="round"/></g></svg><span data-t="how2"></span></li>
-      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#f08a3c" d="M0 0h72v40H0z"/><circle cx="57" cy="38" r="11" fill="#ffe08a"/><path fill="#ffd9ae" d="M0 40h72v32H0z"/><path d="M8 38 30 20l22 18v3h-4v17H12V41H8z" fill="#8a4a1c"/><path d="M17 42h8v8h-8zm18 0h8v8h-8z" fill="#ffe08a"/></svg><span data-t="how3"></span></li>
-      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#fff" d="M0 40h72v32H0z"/><path d="M14 64C16 44 24 34 42 30" fill="none" stroke="#4fd8ff" stroke-width="7" stroke-linecap="round"/><path d="m40 16 22 12-20 16 2-14z" fill="#f08a1c" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg><span data-t="hint2"></span></li>
-    </ol>
-    <button id="closeHow" class="big" data-t="back">பின்செல்</button>
-  </section>
-
-  <section id="result" class="screen" hidden aria-live="polite">
-    <div id="shot"></div>
-    <div><h2 dir="ltr"><span id="score"></span> / 10</h2><p id="line"></p><p id="goal"></p></div>
-    <div class="acts">
-      <button id="again" class="big" data-t="again"></button>
-      <button id="share" class="plain share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span data-t="share"></span></button>
-      <button id="home" class="plain" data-t="home"></button>
-    </div>
-  </section>
-
-  <button id="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
-</main>
-<script type="module" src="../../js/ride-main.js"></script>
-</body>
+<body><a href="../../ta/">கடைசி வண்டி: உயுனி</a></body>
 </html>

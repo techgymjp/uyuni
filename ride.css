@@ -14,3 +14,9 @@
 #pinInn svg{animation:ping .5s 3 alternate}@keyframes ping{to{transform:scale(1.25)}}
 #result #goal,#result.win #goal{font-size:clamp(14px,4.4vw,16px);font-weight:700;color:#3d5a8c;margin-top:5px}
 #result.win #line{font-size:clamp(19px,6vw,24px)}
+/* 一時停止、日没をのばす案内、アプリだけの表示 */
+#pause{z-index:4;background:#0a2256b8;justify-content:center;gap:30px}#pause h2{margin:0;color:#fff;font-size:34px;font-weight:900}
+#offer{position:absolute;z-index:3;left:18px;right:18px;bottom:calc(8% + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:22px 20px 24px;border-radius:26px;background:#fff;display:grid;gap:11px;text-align:center;overflow:hidden;animation:up .35s ease-out}#offer p:lang(ja){word-break:auto-phrase}#offer p{margin:0 0 5px;font-size:19px;font-weight:800;line-height:1.5;text-wrap:balance}@keyframes up{from{transform:translateY(40px);opacity:0}}
+#offer i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffc93a;transform-origin:0 0;animation:fade 8s linear both}@keyframes fade{to{transform:scaleX(0)}}
+#about{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:12px;font-weight:600;color:#33507f}#about a,#about button{color:inherit;background:none;padding:6px 2px;text-decoration:underline}#version{padding:6px 0}
+#about{justify-self:center;padding:0 14px;border-radius:16px;background:#ffffffd0}
