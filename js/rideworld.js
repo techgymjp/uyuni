@@ -183,7 +183,7 @@ export async function createRideWorld(canvas, light) {
       // カメラ。車のうしろから追う。始まりと終わりだけ、回り込む
       const dh = Math.atan2(Math.sin(g.h - yaw), Math.cos(g.h - yaw)); yaw += dh * (1 - Math.exp(-dt * 4.2)); shake *= Math.exp(-dt * 5); kick *= Math.exp(-dt * 4);
       const q = shake * .22, j = () => (Math.random() - .5) * q; let back = 10.2 - fast * 3.2 + kick * 1.0, high = 4.5 - fast * 1.7 + g.y * .5, ang = yaw, look = 11;
-      if (mode === 'title') { ang = yaw + .5 + Math.sin(now * .15) * .25; back = 8.6; high = 2.5; look = 2; } if (mode === 'intro') { const e = ease(clamp(clock / 4)); ang = yaw + 2.3 * (1 - e); high = 2.2 + 2.5 * e; back = 9 + 1.4 * e; look = 1 + 10 * e; } if (mode === 'end') { ang = yaw + clock * .35; high = 3; look = 3; }
+      if (mode === 'title') { ang = yaw + .5 + Math.sin(now * .15) * .25; back = 8.6; high = 2.5; look = 2; } if (mode === 'intro') { const e = ease(clamp(clock / 2.9)); ang = yaw + 2.3 * (1 - e); high = 2.2 + 2.5 * e; back = 9 + 1.4 * e; look = 1 + 10 * e; } if (mode === 'end') { ang = yaw + clock * .35; high = 3; look = 3; }
       camera.position.set(g.x + Math.sin(ang) * back + j(), high + j() + fast * (Math.random() - .5) * .05, g.z + Math.cos(ang) * back + j()); const lx = g.x - Math.sin(ang) * look, lz = g.z - Math.cos(ang) * look; camera.rotation.set(Math.atan2(1.7 - camera.position.y, Math.hypot(lx - camera.position.x, lz - camera.position.z)), ang, roll * .25, 'YXZ');
       const fov = Math.min(104, 56 + Math.min(sp, 40) * .2 + fast * 30 + kick * 3.4); if (Math.abs(fov - camera.fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
       // 風の線を、カメラの前から後ろへ流す

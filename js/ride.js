@@ -1,22 +1,27 @@
 // 「最後の一台」の決まりごと。画面から独立させて、確認できるようにしてある。単位はメートルと秒。
 // 向き h は、0で奥（-z）。右へ曲がると減る。
-export const PEOPLE = 10, DAY = 66, INN_R = 17, WALL_R = 7.5;
+export const PEOPLE = 10, DAY = 65, INN_R = 17, WALL_R = 7.5;
 const DIST = [95, 140, 170, 200, 230, 260, 290, 315, 340, 365];
 export const topSpeed = n => 34 * (1 - .045 * n);
 const turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createRide(rnd = Math.random) {
-  const g = { x: 0, z: -24, h: 0, v: 0, vx: 0, vz: 0, steer: 0, time: 0, aboard: 0, home: 0, done: false, people: [], rocks: [], pools: [], wet: false, bumpAt: -9, last: 0, ramps: [], flocks: [], y: 0, vy: 0, charge: 0, level: 0, drift: false, boost: 0, boosts: 0, air: 0, chain: 0, chainAt: -99, nearAt: -9, rush: 0, gear: 0 };
+  const g = { x: 0, z: -24, h: 0, v: 12, vx: 0, vz: -12, steer: 0, time: 0, aboard: 0, home: 0, done: false, people: [], rocks: [], pools: [], wet: false, bumpAt: -9, last: 0, ramps: [], flocks: [], y: 0, vy: 0, charge: 0, level: 0, drift: false, boost: .5, boosts: 0, air: 0, chain: 0, chainAt: -99, nearAt: -9, rush: 0, gear: 0 };
   const near = (x, z, r, list) => list.some(o => Math.hypot(o.x - x, o.z - z) < r + (o.r || 0));
-  // 人は四方に散らす。最初の1人だけは、必ず正面に見える
-  let a = rnd() * .3 - .15;
-  DIST.forEach((d, i) => { g.people.push({ x: -Math.sin(a) * d, z: -Math.cos(a) * d, state: 0, seed: rnd() }); a += 2.4 + (rnd() - .5) * .7; });
-  const scatter = (n, r0, r1, list, gap, make) => { for (let k = 0, i = 0; i < n && k < 900; k++) { const t = rnd() * 6.283, d = 42 + 420 * Math.sqrt(rnd()), x = Math.sin(t) * d, z = Math.cos(t) * d, r = r0 + rnd() * (r1 - r0); if (near(x, z, r + 11, g.people) || near(x, z, r + gap, g.rocks) || near(x, z, r + gap, g.pools) || near(x, z, r + gap, g.ramps) || Math.abs(x) < 9 && z < 0 && z > -110) continue; list.push(make(x, z, r)); i++; } };
+  // 出だしの3つで遊び方が分かるようにする。1人目は、何もしなくても飛び乗れる正面に。
+  // 2人目は、画面に見える少し横に。その先に、跳べる丘を置く
+  const side = rnd() < .5 ? -1 : 1, one = { x: side * -4, z: -112 }, two = { x: side * (27 + rnd() * 6), z: -200 }, hill = { x: two.x * 1.5, z: two.z - 42 };
+  for (const p of [one, two]) g.people.push({ ...p, state: 0, seed: rnd() });
+  const path = (x, z) => { const k = Math.max(0, Math.min(1, (-z - 24) / (-hill.z - 24))), q = k < .42 ? 0 : (k - .42) / .58 * hill.x; return z < 10 && z > hill.z - 30 && Math.abs(x - q) < 12; };
+  // 残りは四方に散らす
+  let a = 2.4 + rnd() * .8;
+  DIST.slice(2).forEach(d => { g.people.push({ x: -Math.sin(a) * d, z: -Math.cos(a) * d, state: 0, seed: rnd() }); a += 2.4 + (rnd() - .5) * .7; });
+  const scatter = (n, r0, r1, list, gap, make) => { for (let k = 0, i = 0; i < n && k < 900; k++) { const t = rnd() * 6.283, d = 42 + 420 * Math.sqrt(rnd()), x = Math.sin(t) * d, z = Math.cos(t) * d, r = r0 + rnd() * (r1 - r0); if (near(x, z, r + 11, g.people) || near(x, z, r + gap, g.rocks) || near(x, z, r + gap, g.pools) || near(x, z, r + gap, g.ramps) || path(x, z)) continue; list.push(make(x, z, r)); i++; } };
   scatter(46, 1, 1, g.rocks, 7, (x, z, r) => ({ x, z, r: 1.1, kind: rnd() < .68 ? 'pile' : 'cactus', seed: rnd(), s: 1 + rnd() * .7 }));
   scatter(22, 5, 11, g.pools, 5, (x, z, r) => ({ x, z, r, seed: rnd() }));
 
-  // 塩の丘（跳べる）。最初の1つは、走り出した正面に置く
-  g.ramps.push({ x: 0, z: -58, r: 4.6, used: -9 });
+  // 塩の丘（跳べる）
+  g.ramps.push({ ...hill, r: 4.6, used: -9 });
   scatter(12, 4.6, 4.6, g.ramps, 9, (x, z, r) => ({ x, z, r, used: -9 }));
   scatter(6, 8, 8, g.flocks, 6, (x, z, r) => ({ x, z, r, seed: rnd(), fly: -1, dir: 0 }));
   const push = (sec, ev, why) => { g.boost = Math.min(2.8, Math.max(g.boost, sec)); { const k = Math.min(1, sec) * (why === 'drift' ? 15 : 8); g.v += k; g.vx -= Math.sin(g.h) * k; g.vz -= Math.cos(g.h) * k; } // その場で蹴り出す

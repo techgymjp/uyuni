@@ -7,6 +7,7 @@ import { RIDE } from './i18n-ride.js';
 
 const SITE = 'https://techgymjp.github.io/uyuni/ride/', $ = id => document.getElementById(id);
 const pc = matchMedia('(hover:hover) and (pointer:fine)').matches, stage = $('stage'), view = $('view');
+document.body.classList.toggle('pc', pc);
 let lang, t, world, g, state = 'boot', clock = 0, ready = false, failed = false, best = 0, record = false, shot = false, told = false, line = '', motor, water;
 try { best = +localStorage.getItem('uyuni.ride.best') || 0; } catch {}
 
@@ -27,26 +28,30 @@ $('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem(
 let auto = 0;
 function go(s) {
   state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'end'; $('story').hidden = s !== 'intro';
-  $('hint').classList.toggle('gone', s !== 'play');
+  $('hint').classList.add('gone'); $('swipe').classList.add('gone'); lesson = 0;
 }
+// 教えるのは1つずつ。1人目が乗ったら曲がり方、2人目のあとに加速のこつ
+let lesson = 0, steered = false;
+function teach(text, hand) { $('hint').textContent = text; $('hint').classList.remove('gone'); $('swipe').classList.toggle('gone', !hand); }
+function learned() { steered = true; if (lesson === 1) { $('hint').classList.add('gone'); $('swipe').classList.add('gone'); } }
 function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = water = null; }
 function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
 function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
 function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
-function begin() { slow = 0; geared = {}; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.58, { band: .8, beat: 0, pipes: .3, dusk: 0 }); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+function begin() { slow = 0; geared = {}; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); world.boost('start', .7); audio.play('boost', .35); audio.startMusic(.58, { band: .8, beat: 0, pipes: .3, dusk: 0 }); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
 
 // ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
 let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
 view.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); audio.unlock(); if (state === 'intro') { if (clock > .5) begin(); } if (held) return; held = { id: e.pointerId, x: e.clientX, s: 0 }; try { view.setPointerCapture(e.pointerId); } catch {} });
-view.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const r = Math.min(90, stage.clientWidth * .2); let d = (e.clientX - held.x) / r; if (Math.abs(d) > 1) { held.x = e.clientX - Math.sign(d) * r; d = Math.sign(d); } held.s = Math.sign(d) * Math.abs(d) ** 1.25; if (Math.abs(d) > .4 && $('hint').textContent === t.hint) $('hint').classList.add('gone'); });
+view.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const r = Math.min(90, stage.clientWidth * .2); let d = (e.clientX - held.x) / r; if (Math.abs(d) > 1) { held.x = e.clientX - Math.sign(d) * r; d = Math.sign(d); } held.s = Math.sign(d) * Math.abs(d) ** 1.25; if (Math.abs(d) > .4) learned(); });
 const drop = e => { if (held?.id === e.pointerId) held = null; }; view.addEventListener('pointerup', drop); view.addEventListener('pointercancel', drop);
 view.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
-addEventListener('keydown', e => { if (state === 'intro' && e.code === 'Space') { e.preventDefault(); begin(); return; } if (state !== 'play' || !['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) return; e.preventDefault(); keys.add(e.code); $('hint').classList.add('gone'); });
+addEventListener('keydown', e => { if (state === 'intro' && e.code === 'Space') { e.preventDefault(); begin(); return; } if (state !== 'play' || !['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) return; e.preventDefault(); keys.add(e.code); learned(); });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); held = null; });
 
 // ---- 走っている間の表示
 const pinMan = $('pinMan'), pinInn = $('pinInn'), pins = { man: 0, inn: 0 }; let goal = null;
-let slow = 0, boosted = 0, geared = {};
+let until = 0, slow = 0, boosted = 0, geared = {};
 function paint() { if ($('safe').textContent !== g.home + '/' + PEOPLE) { $('safe').textContent = g.home + '/' + PEOPLE; if (g.home) $('safeBox').animate?.([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], 450); } }
 // 行き先の印。画面に見えていない時だけ、曲がる側の端に出す。宿は、人を乗せている間なら見えていても真上に出す
 function pin(e, key, o, over) {
@@ -102,14 +107,17 @@ function frame(now) {
   const ms = now - last; let dt = Math.min(.05, ms / 1000); last = now; clock += dt;
   if (state === 'play') {
     world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
-    if (!boosted && clock > 7 && $('hint').textContent !== t.hint2) { $('hint').textContent = t.hint2; $('hint').classList.remove('gone'); } // 加速のこつは、走り慣れてから出す
+    const met = g.home + g.aboard;
+    if (!lesson && (met || clock > 4)) { lesson = 1; if (!steered) teach(pc ? '' : t.hint, true); }
+    else if (lesson === 1 && steered && !boosted && clock > 8 && met > 1) { lesson = 2; until = clock + 7; teach(t.hint2); }
+    else if (lesson === 2 && clock > until) { lesson = 3; $('hint').classList.add('gone'); }
     const v = Math.hypot(g.vx, g.vz); 
     // 走るほど打楽器が、人を乗せるほど笛が、日が傾くほど弦が加わる。跳んでいる間は、曲が遠のく
     const late = Math.max(0, Math.min(1, (g.time / DAY - .45) / .4)); audio.mix('beat', Math.min(1, Math.max(0, (v - 18) / 30)) * .85 + (g.boost > 0 ? .15 : 0), .3); audio.mix('pipes', .35 + .65 * Math.min(1, g.aboard / 3)); audio.mix('dusk', late, 1); audio.muffle(g.y > .6, 1400);
     motor?.set(.07 + v * .0018, (g.y > .1 ? 1.25 : 1) * (.8 + Math.min(v, 75) * .027 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') guide(); else pinMan.hidden = pinInn.hidden = true;
-  if (state === 'intro' && clock > 5) begin();
+  if (state === 'intro' && clock > 3.6) begin();
   if (state === 'end') { if (!shot && clock > 1) { shot = true; $('shot').replaceChildren(world.photo()); } if (clock > 1.9) toResult(); }
 }
 requestAnimationFrame(frame);
