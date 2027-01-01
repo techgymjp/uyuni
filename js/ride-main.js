@@ -21,7 +21,7 @@ function setLang(l) {
   const [a, b] = t.title.split(/\s*[:：]\s*/), s = document.createElement('small'); s.textContent = b; document.querySelector('h1').replaceChildren(a, s);
   $('how1').textContent = pc ? t.how1pc : t.how1;
   $('start').textContent = failed ? t.error : ready ? t.start : t.loading;
-  $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang); $('lang').value = l; ads.link($('photo'), 'photo/', l); $('privacy').href = `https://techgym.jp/privacy-policy${l === 'ja' ? '' : '-en'}/`; paintBest();
+  $('pauseBtn').setAttribute('aria-label', t.paused); $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang); $('lang').value = l; ads.link($('photo'), 'photo/', l); $('privacy').href = `https://techgym.jp/privacy-policy${l === 'ja' ? '' : '-en'}/`; paintBest();
 }
 const paintBest = () => { // 1行目は今回の出来、2行目は次の目標
   const n = g?.home || 0, all = line === 'all'; $('line').textContent = all ? t.all : record ? t.record : line ? t[line] : `${t.best} ${best} / ${PEOPLE}`; $('result').classList.toggle('win', all || record);
@@ -36,7 +36,7 @@ function go(s) {
   state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'offer'; $('offer').hidden = true; $('story').hidden = s !== 'intro';
   $('hint').classList.add('gone'); $('swipe').classList.add('gone'); lesson = 0; screens();
 }
-const screens = () => ads.banner(state === 'title' || state === 'result' || paused || !$('howto').hidden); // バナーを出してよい画面か
+const screens = () => { $('pauseBtn').hidden = state !== 'play' || paused; ads.banner(state === 'title' || state === 'result' || paused || !$('howto').hidden); }; // 一時停止のボタンと、バナーを出してよい画面か
 // 教えるのは1つずつ。1人目が乗ったら曲がり方、2人目のあとに加速のこつ
 let lesson = 0, steered = false;
 function teach(text, hand) { $('hint').textContent = text; $('hint').classList.remove('gone'); $('swipe').classList.toggle('gone', !hand); }
@@ -118,7 +118,7 @@ async function turn(fn) { if (busy) return; busy = true; if (!paused) audio.unlo
 tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); screens(); });
 const closeHow = () => turn(() => { $('howto').hidden = true; screens(); }); tap('closeHow', closeHow);
 tap('again', () => turn(begin)); tap('home', () => turn(toTitle));
-const resume = () => turn(() => pause(false)); tap('resume', resume); tap('quit', () => turn(() => { pause(false); toTitle(); }));
+const resume = () => turn(() => pause(false)); tap('pauseBtn', () => pause(true)); tap('resume', resume); tap('quit', () => turn(() => { pause(false); toTitle(); }));
 tap('watch', () => extend(true)); tap('noAd', () => extend(false));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); // 別のアプリへ移ったら止める
 addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (paused) resume(); else pause(true); });
