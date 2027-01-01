@@ -27,7 +27,7 @@ $('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem(
 
 let auto = 0;
 function go(s) {
-  state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'end'; $('story').hidden = s !== 'intro';
+  state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play'; $('story').hidden = s !== 'intro';
   $('hint').classList.add('gone'); $('swipe').classList.add('gone'); lesson = 0;
 }
 // 教えるのは1つずつ。1人目が乗ったら曲がり方、2人目のあとに加速のこつ
@@ -38,7 +38,7 @@ function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = wate
 function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
 function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
 function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
-function begin() { slow = 0; geared = {}; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); world.boost('start', .7); audio.play('boost', .35); audio.startMusic(.58, { band: .8, beat: 0, pipes: .3, dusk: 0 }); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+function begin() { slow = 0; geared = {}; partying = false; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); world.boost('start', .7); audio.play('boost', .35); audio.startMusic(.58, { band: .8, beat: 0, pipes: .3, dusk: 0 }); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
 
 // ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
 let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
@@ -51,7 +51,8 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 
 // ---- 走っている間の表示
 const pinMan = $('pinMan'), pinInn = $('pinInn'), pins = { man: 0, inn: 0 }; let goal = null;
-let until = 0, slow = 0, boosted = 0, geared = {};
+let fuse = 0; function bang(dt) { if (g.home < 7) return; fuse -= dt; if (fuse <= 0) { fuse = (g.home === PEOPLE ? .5 : 1.7) * (.8 + Math.random() * .7); audio.play('fire', .2 + Math.random() * .2, .85 + Math.random() * .35); } }
+let partying = false, pic = null, until = 0, slow = 0, boosted = 0, geared = {};
 function paint() { if ($('safe').textContent !== g.home + '/' + PEOPLE) { $('safe').textContent = g.home + '/' + PEOPLE; if (g.home) $('safeBox').animate?.([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], 450); } }
 // 行き先の印。画面に見えていない時だけ、曲がる側の端に出す。宿は、人を乗せている間なら見えていても真上に出す
 function pin(e, key, o, over) {
@@ -102,13 +103,14 @@ let last = 0, skip = false;
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden || state === 'boot' || !$('howto').hidden) { last = now; return; }
-  if (state === 'result') { clock += Math.min(.05, (now - last) / 1000); last = now; return; }
+  if (state === 'result') { // 結果の写真は、しばらく動き続ける
+    const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; if (partying && clock < 15 && pic) { bang(dt); world.update(dt, 'end', 9); world.render(); pic.getContext('2d').drawImage(view, 0, 0, pic.width, pic.height); } return; }
   if (state === 'title' && (skip = !skip)) return; // 題名の画面は、描く回数を半分にする
   const ms = now - last; let dt = Math.min(.05, ms / 1000); last = now; clock += dt;
   if (state === 'play') {
     world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
     const met = g.home + g.aboard;
-    if (!lesson && (met || clock > 4)) { lesson = 1; if (!steered) teach(pc ? '' : t.hint, true); }
+    if (state !== 'play') ; else if (!lesson && (met || clock > 4)) { lesson = 1; if (!steered) teach(pc ? '' : t.hint, true); }
     else if (lesson === 1 && steered && !boosted && clock > 8 && met > 1) { lesson = 2; until = clock + 7; teach(t.hint2); }
     else if (lesson === 2 && clock > until) { lesson = 3; $('hint').classList.add('gone'); }
     const v = Math.hypot(g.vx, g.vz); 
@@ -118,7 +120,10 @@ function frame(now) {
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') guide(); else pinMan.hidden = pinInn.hidden = true;
   if (state === 'intro' && clock > 3.6) begin();
-  if (state === 'end') { if (!shot && clock > 1) { shot = true; $('shot').replaceChildren(world.photo()); } if (clock > 1.9) toResult(); }
+  if (state === 'end') { 
+    if (g.home && !partying && clock > .9) { partying = true; fuse = .25; world.party(); view.animate?.([{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 700); audio.play('cheer', .6); }
+    if (partying) bang(dt);
+    if (clock > (g.home ? 3.9 : 1.9)) { $('shot').replaceChildren(pic = world.photo()); toResult(); } }
 }
 requestAnimationFrame(frame);
 function fit() { world?.size(stage.clientWidth, stage.clientHeight); if (world && state !== 'boot') world.render(); }

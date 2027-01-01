@@ -73,6 +73,7 @@ export async function loadPeople() {
   // 姿勢を付けた人を、頂点に色を持つ軽い形へ焼き直す（遠目の大勢用）。cell はまとめる細かさ（m）
   const pixels = [];
   function bake(kind, p, cell = .036) {
+    if (Array.isArray(cell)) return cell.map(c => bake(kind, p, c));
     const o = info['person_' + kind], q = kind === 'w' ? 0 : 1, scene = new T.Scene(), stub = { shadowMat: new T.MeshBasicMaterial(), flatten: new T.Matrix4(), wet: 0 }, who = person(kind, scene, stub);
     who.pose(p); scene.updateMatrixWorld(true);
     if (!pixels[q]) { const im = tex[q].image, c = document.createElement('canvas'), w = c.width = Math.min(512, im.width), h = c.height = Math.round(w * im.height / im.width), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); pixels[q] = { d: x.getImageData(0, 0, w, h).data, w, h }; }

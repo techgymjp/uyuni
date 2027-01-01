@@ -21,6 +21,8 @@ export const sounds = {
   home: () => make(1.2, a => [523, 659, 784, 1047].forEach((f, i) => { pluck(a, i * .07, f, .7); pluck(a, i * .07 + .01, f * 2, .25); })),
   splash: () => make(.9, a => wash(a, 1.7, 5)),
   bump: () => make(.5, a => { drum(a, 0, 70, 1, 12); wash(a, .9, 16); }),
+  // 遠くで開く花火。低い響きのあと、ぱらぱらと散る
+  fire: () => make(1.6, a => { drum(a, 0, 58, .7, 9); let l = 0; for (let i = 0; i < a.length; i++) { const t = i / RATE; l += .12 * (noise() - l); a[i] += l * .9 * Math.exp(-t * 6); if (t > .25 && Math.random() < .004) for (let k = 0; k < 60 && i + k < a.length; k++) a[i + k] += noise() * .16 * Math.exp(-k / 14) * Math.exp(-(t - .25) * 2.2); } }),
   tick: () => make(.12, a => tone(a, 0, 988, .1, .3)),
   late: () => make(1.9, a => [587, 494, 440, 294].forEach((f, i) => pluck(a, i * .24, f, .7, .997))),
   all: () => make(2.2, a => [587, 740, 880, 1175, 880, 1175, 1480].forEach((f, i) => { pluck(a, i * .12, f, .7); pluck(a, i * .12, f * 1.5, .25); })),
