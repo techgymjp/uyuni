@@ -45,14 +45,20 @@ addEventListener('keydown', e => { if (state === 'intro' && e.code === 'Space') 
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); held = null; });
 
 // ---- 走っている間の表示
-const MAN = '<svg viewBox="0 0 12 22"><circle cx="6" cy="4" r="3.600"/><path d="M1.500 22V12a4.500 4.500 0 0 1 9 0v10z"/></svg>', men = $('men'); men.innerHTML = MAN.repeat(PEOPLE);
-const marks = $('marks'), dots = Array.from({ length: PEOPLE }, () => marks.appendChild(document.createElement('i'))), innMark = $('innMark');
+const pinMan = $('pinMan'), pinInn = $('pinInn'), pins = { man: 0, inn: 0 }; let goal = null;
 let slow = 0, boosted = 0, geared = {};
-function paint() { [...men.children].forEach((e, i) => { e.classList.toggle('home', i < g.home); e.classList.toggle('car', i >= g.home && i < g.home + g.aboard); }); }
-function compass() { // 正面を中心にした、左右180度の帯
-  const w = marks.clientWidth / 2, put = (e, o, d, in_) => { const b = -bearing(g, o) / Math.PI, x = Math.sign(b) * Math.abs(b) ** .7; e.style.transform = `translateX(${(x * w).toFixed(1)}px) scale(${in_ ? 1 : Math.max(.5, Math.min(1.35, 1.5 - d / 260)).toFixed(2)})`; };
-  g.people.forEach((p, i) => { const e = dots[i], on = p.state === 0; e.hidden = !on; if (on) put(e, p, Math.hypot(p.x - g.x, p.z - g.z)); }); put(innMark, { x: 0, z: 0 }, 0, true); innMark.classList.toggle('call', g.aboard > 0);
-  const k = Math.min(1, g.time / DAY), left = Math.ceil(DAY - g.time); $('sun').style.left = k * 100 + '%'; $('sun').style.top = (-Math.sin((1 - k) * 1.5708) * 22 + 2) + 'px'; $('left').textContent = left <= 10 && state === 'play' ? left : '';
+function paint() { if ($('safe').textContent !== g.home + '/' + PEOPLE) { $('safe').textContent = g.home + '/' + PEOPLE; if (g.home) $('safeBox').animate?.([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], 450); } }
+// 行き先の印。画面に見えていない時だけ、曲がる側の端に出す。宿は、人を乗せている間なら見えていても真上に出す
+function pin(e, key, o, over) {
+  const at = world.spot(o, over), W = stage.clientWidth, H = stage.clientHeight; e.hidden = false;
+  const b = bearing(g, o), side = at ? 0 : Math.abs(b) > 2.7 && pins[key] ? pins[key] : b > 0 ? -1 : 1; pins[key] = side; // 真後ろでは、左右がちらつかないよう前の向きを保つ
+  e.dataset.side = side; e.style.transform = side ? `translate(${side < 0 ? 42 : W - 42}px,${H * (key === 'inn' ? .50 : .38)}px)` : `translate(${Math.max(30, Math.min(W - 30, at[0] * W))}px,${Math.max(H * .2, at[1] * H - 34)}px)`;
+}
+function guide() {
+  const far = p => Math.hypot(p.x - g.x, p.z - g.z), wait = g.people.filter(p => p.state === 0); pinMan.hidden = pinInn.hidden = true;
+  if (wait.length && !wait.some(p => far(p) < 260 && world.spot(p, 1))) { const n = wait.reduce((a, p) => far(p) < far(a) ? p : a); if (!goal || goal.state !== 0 || !wait.includes(goal) || far(n) < far(goal) * .75) { goal = n; pins.man = 0; } pin(pinMan, 'man', goal, 1); if (!pins.man) pinMan.hidden = true; }
+  if (g.aboard || !wait.length) pin(pinInn, 'inn', { x: 0, z: 0 }, 6);
+  const left = Math.max(0, Math.ceil(DAY - g.time)); $('time').textContent = (left / 60 | 0) + ':' + String(left % 60).padStart(2, '0'); $('timeBox').classList.toggle('few', left <= 10); $('left').textContent = left <= 10 && state === 'play' ? left : '';
 }
 function pop(text) { const e = document.createElement('b'); e.className = 'pop'; e.textContent = text; e.style.left = '50%'; e.style.top = '47%'; stage.append(e); e.onanimationend = () => e.remove(); }
 function events(list) {
@@ -102,7 +108,7 @@ function frame(now) {
     const late = Math.max(0, Math.min(1, (g.time / DAY - .45) / .4)); audio.mix('beat', Math.min(1, Math.max(0, (v - 18) / 30)) * .85 + (g.boost > 0 ? .15 : 0), .3); audio.mix('pipes', .35 + .65 * Math.min(1, g.aboard / 3)); audio.mix('dusk', late, 1); audio.muffle(g.y > .6, 1400);
     motor?.set(.07 + v * .0018, (g.y > .1 ? 1.25 : 1) * (.8 + Math.min(v, 75) * .027 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
-  world.update(dt, state, clock); world.render(); if (state === 'play') compass();
+  world.update(dt, state, clock); world.render(); if (state === 'play') guide(); else pinMan.hidden = pinInn.hidden = true;
   if (state === 'intro' && clock > 5) begin();
   if (state === 'end') { if (!shot && clock > 1) { shot = true; $('shot').replaceChildren(world.photo()); } if (clock > 1.9) toResult(); }
 }

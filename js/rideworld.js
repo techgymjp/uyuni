@@ -43,6 +43,7 @@ function inn() { // 塩のブロックと草ぶき屋根の宿
 }
 function windows() { const k = kit(), c = [1, .74, .32]; for (const s of [-1, 1]) for (const x of [-3.3, -1.75, 1.75, 3.3]) k.box(x, 1.6, s * 2.86, .9, 1.0, .06, c, .01); for (const s of [-1, 1]) k.box(s * 5.26, 1.6, 0, .06, 1.0, 1.2, c, .01); for (const [x, z] of [[-9, -9], [9, -9], [9, 9], [-9, 9]]) k.box(x, 5.35, z, .34, .34, .34, c, .08); return k.done(); }
 
+const wp2 = new T.Vector3();
 export async function createRideWorld(canvas, light) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, stencil: true }); const maxRatio = Math.min(devicePixelRatio || 1, light ? 1.5 : 2); let ratio = maxRatio, W = 1, H = 1, slow = 0, cnt = 0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(66, 1, .2, 1200), [lake, people] = await Promise.all([createLake(scene), loadPeople()]), truck = await loadTruck(lake);
@@ -191,6 +192,8 @@ export async function createRideWorld(canvas, light) {
       wgeo.attributes.position.needsUpdate = wgeo.attributes.a.needsUpdate = true;
       hill.position.set(camera.position.x, 0, camera.position.z); hill2.position.copy(hill.position); lake.update(camera, now); sync();
     },
+    // 物が画面のどこに見えるか [横, 縦]（0〜1）。見えなければ null
+    spot(o, y) { wp2.set(o.x, y, o.z).project(camera); return wp2.z < 1 && Math.abs(wp2.x) < .94 ? [wp2.x * .5 + .5, .5 - wp2.y * .5] : null; },
     render() { scene.updateMatrixWorld(true); renderer.render(scene, camera); },
     photo() { const c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * H / W); world.render(); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c; },
     measure(ms) { if (ms > 100) return; slow += ms; if (++cnt > 45) { if (slow / cnt > 20 && ratio > .75) { ratio *= .82; world.size(W, H); } slow = cnt = 0; } },
