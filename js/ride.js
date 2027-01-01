@@ -1,6 +1,6 @@
 // 「最後の一台」の決まりごと。画面から独立させて、確認できるようにしてある。単位はメートルと秒。
 // 向き h は、0で奥（-z）。右へ曲がると減る。
-export const PEOPLE = 10, DAY = 80, INN_R = 17, WALL_R = 7.5;
+export const PEOPLE = 10, DAY = 66, INN_R = 17, WALL_R = 7.5;
 const DIST = [95, 140, 170, 200, 230, 260, 290, 315, 340, 365];
 export const topSpeed = n => 34 * (1 - .045 * n);
 const turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -19,10 +19,13 @@ export function createRide(rnd = Math.random) {
   g.ramps.push({ x: 0, z: -58, r: 4.6, used: -9 });
   scatter(12, 4.6, 4.6, g.ramps, 9, (x, z, r) => ({ x, z, r, used: -9 }));
   scatter(6, 8, 8, g.flocks, 6, (x, z, r) => ({ x, z, r, seed: rnd(), fly: -1, dir: 0 }));
-  const push = (sec, ev, why) => { g.boost = Math.min(2.6, Math.max(g.boost, sec)); g.boosts++; ev.push({ type: 'boost', why, sec }); };
+  const push = (sec, ev, why) => { g.boost = Math.min(2.8, Math.max(g.boost, sec)); { const k = Math.min(1, sec) * (why === 'drift' ? 15 : 8); g.v += k; g.vx -= Math.sin(g.h) * k; g.vz -= Math.cos(g.h) * k; } // その場で蹴り出す
+    g.boosts++; ev.push({ type: 'boost', why, sec }); };
 
   // steer は -1（左）〜 1（右）。起きたことを順に返す
-  g.step = (dt, steer) => {
+  // 速くても障害物をすり抜けないよう、細かく刻んで進める
+  g.step = (dt, steer) => { const n = Math.ceil(dt / .012), ev = []; for (let i = 0; i < n; i++) ev.push(...move(dt / n, steer)); return ev; };
+  const move = (dt, steer) => {
     const ev = []; if (g.done) return ev; g.time += dt;
     g.steer += (Math.max(-1, Math.min(1, steer)) - g.steer) * (1 - Math.exp(-dt * 11));
     const wasWet = g.wet; g.wet = g.y < .1 && g.pools.some(p => Math.hypot(p.x - g.x, p.z - g.z) < p.r * .86);
@@ -32,17 +35,17 @@ export function createRide(rnd = Math.random) {
     if (g.y < .1 && sp > 13 && hard > (g.drift ? .45 : .7)) { if (!g.drift) { g.drift = true; ev.push({ type: 'drift' }); } g.charge += dt * (.5 + hard * .5); const lv = g.charge > 1.15 ? 2 : g.charge > .45 ? 1 : 0; if (lv > g.level) { g.level = lv; ev.push({ type: 'charge', lv }); } }
     else if (g.drift && hard < .45) { g.drift = false; if (g.level && !g.wet) push(g.level === 2 ? 1.5 : .8, ev, 'drift'); g.charge = g.level = 0; }
     // まっすぐ走り続けるほど、3段に伸びる
-    g.rush = Math.max(0, Math.min(1, g.rush + dt * (g.wet ? -1.5 : hard < .4 && sp > 17 ? .30 : hard > .6 ? (g.drift ? -.22 : -.5) : 0)));
+    g.rush = Math.max(0, Math.min(1, g.rush + dt * (g.wet ? -1.5 : hard < .4 && sp > 17 ? .36 : hard > .6 ? (g.drift ? -.22 : -.5) : 0)));
     const gear = g.rush >= 1 ? 3 : g.rush > .62 ? 2 : g.rush > .28 ? 1 : 0; if (gear > g.gear) ev.push({ type: 'gear', gear }); g.gear = gear;
     g.boost = Math.max(0, g.boost - dt); const go = g.boost > 0 && !g.wet;
-    const top = topSpeed(g.aboard) * (1 - Math.abs(g.steer) * .16) * (1 + .36 * g.rush) * (go ? 1.34 : 1) * (g.wet ? .3 : 1);
-    g.v += (top - g.v) * (1 - Math.exp(-dt * (g.v > top ? (g.wet ? 3.2 : .8) : go ? 3.6 : .95 - g.aboard * .03)));
-    g.h -= g.steer * dt * (1.9 - .022 * Math.abs(g.v)) * Math.min(1, Math.abs(g.v) / 6) * (1 - g.aboard * .02) * (g.drift ? 1.22 : 1);
+    const top = topSpeed(g.aboard) * (1 - Math.abs(g.steer) * .16) * (1 + .62 * g.rush) * (go ? 1.5 : 1) * (g.wet ? .3 : 1);
+    g.v += (top - g.v) * (1 - Math.exp(-dt * (g.v > top ? (g.wet ? 3.2 : .8) : go ? 5.5 : 1.25 - g.aboard * .035)));
+    g.h -= g.steer * dt * Math.max(.92, 1.9 - .021 * Math.abs(g.v)) * Math.min(1, Math.abs(g.v) / 6) * (1 - g.aboard * .02) * (g.drift ? 1.22 : 1);
     const grip = 1 - Math.exp(-dt * (g.y > .1 ? .9 : g.drift ? 2.3 : 5)), dx = -Math.sin(g.h) * g.v, dz = -Math.cos(g.h) * g.v; // 少し横すべりする
     g.vx += (dx - g.vx) * grip; g.vz += (dz - g.vz) * grip; g.x += g.vx * dt; g.z += g.vz * dt;
     // 跳ぶ
     if (g.y > 0 || g.vy > 0) { g.vy -= 13 * dt; g.y += g.vy * dt; g.air += dt; if (g.y <= 0) { const a = g.air; g.y = g.vy = g.air = 0; ev.push({ type: 'land', air: a }); if (a > .5) push(.7, ev, 'land'); } }
-    else for (const r of g.ramps) if (sp > 12 && g.time - r.used > 2 && Math.hypot(r.x - g.x, r.z - g.z) < r.r * .55) { r.used = g.time; g.vy = 3.4 + sp * .13; g.y = 1.1; g.air = 0; ev.push({ type: 'jump' }); break; }
+    else for (const r of g.ramps) if (sp > 12 && g.time - r.used > 2 && Math.hypot(r.x - g.x, r.z - g.z) < r.r * .55) { r.used = g.time; g.vy = 3.4 + Math.min(44, sp) * .13; g.y = 1.1; g.air = 0; ev.push({ type: 'jump' }); break; }
     for (const f of g.flocks) if (f.fly < 0 && Math.hypot(f.x - g.x, f.z - g.z) < f.r + 8 + sp * .55) { f.fly = g.time; f.dir = Math.atan2(g.vx, g.vz); ev.push({ type: 'flock', f }); push(.6, ev, 'flock'); }
     const hit = (o, r) => {
       if (g.y > 2.2 && o.r) return;
@@ -55,9 +58,9 @@ export function createRide(rnd = Math.random) {
     };
     hit({ x: 0, z: 0 }, WALL_R + 1.2); for (const o of g.rocks) hit(o, o.r * o.s + 1.15);
     const far = Math.hypot(g.x, g.z); if (far > 540) { g.h += turnTo(Math.atan2(g.x, g.z) - g.h) * Math.min(1, dt * 2.5); } // 湖の端では、自然に戻る向きになる
-    // 車の前へ来る前に、自分から屋根へ飛び乗る。進む向きで見て、0.55秒先までに横を通る人が対象
+    // 車の前へ来る前に、自分から荷台へ飛び乗る。進む向きで見て、0.55秒先までに横を通る人が対象
     const ux = sp > 1 ? g.vx / sp : 0, uz = sp > 1 ? g.vz / sp : 0;
-    const reach = p => { const x = p.x - g.x, z = p.z - g.z, a = x * ux + z * uz, s = Math.abs(x * uz - z * ux); return Math.hypot(x, z) < 6.5 || s < 6.5 && a > 0 && a < Math.max(7, sp * .55); };
+    const reach = p => { const x = p.x - g.x, z = p.z - g.z, a = x * ux + z * uz, s = Math.abs(x * uz - z * ux); return Math.hypot(x, z) < 6.5 || s < 6.5 && a > 0 && a < Math.max(7, Math.min(30, sp * .5)); };
     for (const p of g.people) if (p.state === 0 && reach(p)) { p.state = 1; g.aboard++; g.chain = g.time - g.chainAt < 9 ? g.chain + 1 : 1; g.chainAt = g.time; ev.push({ type: 'pick', p, chain: g.chain }); push(.5 + Math.min(4, g.chain) * .15, ev, 'pick'); }
     if (g.aboard && Math.hypot(g.x, g.z) < INN_R) { const n = g.aboard; g.home += n; g.aboard = 0; for (const p of g.people) if (p.state === 1) p.state = 2; ev.push({ type: 'home', n }); push(.6 + n * .25, ev, 'home'); }
     const left = Math.ceil(DAY - g.time); if (left !== g.last && left <= 10 && left > 0) ev.push({ type: 'tick', left }); g.last = left;

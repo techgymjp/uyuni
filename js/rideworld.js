@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.slim.js';
 import { createLake } from './lake.js';
 import { loadPeople } from './people.js';
+import { loadTruck, SEATS, WHEEL } from './truck.js';
 import { build, cactus, pile } from './skyworld.js';
 import { DAY, INN_R } from './ride.js';
 
@@ -26,27 +27,6 @@ function kit() {
     },
   };
 }
-const PAINT = [.05, .36, .35], CREAM = [.86, .80, .66], DARK = [.035, .037, .045], GLASS = [.05, .08, .12];
-function carBody() {
-  const k = kit();
-  k.slab([[-2.12, .62], [-2.16, .98], [-2.02, 1.1], [-.85, 1.2], [2.1, 1.2], [2.16, 1.05], [2.12, .55], [-1.9, .5]], .88, .86, PAINT, .06);
-  k.slab([[-.86, 1.18], [-.28, 1.80], [1.95, 1.80], [2.1, 1.18]], .85, .70, PAINT, .05); k.slab([[-.34, 1.80], [-.22, 1.88], [1.9, 1.88], [2.0, 1.80]], .74, .70, CREAM, .04);
-  k.box(0, .50, 0, 1.5, .1, 4.0, [.02, .02, .025]); // 車の底
-  const g = (p, c = GLASS) => k.quad(p, c), sx = y => .858 - .15 * (y - 1.18) / .62;
-  for (const s of [-1, 1]) for (const [a, b, c, d] of [[-.66, -.27, .45, .45], [.55, .55, 1.2, 1.2], [1.3, 1.3, 1.96, 1.88]]) g([[s * (sx(1.27) + .012), 1.27, a], [s * (sx(1.70) + .012), 1.70, b], [s * (sx(1.70) + .012), 1.70, d], [s * (sx(1.27) + .012), 1.27, c]]);
-  g([[-.72, 1.26, -.83], [.72, 1.26, -.83], [.62, 1.74, -.375], [-.62, 1.74, -.375]]); g([[-.68, 1.30, 2.085], [.68, 1.30, 2.085], [.60, 1.70, 1.995], [-.60, 1.70, 1.995]], [.07, .10, .15]);
-  k.box(0, .62, -2.2, 1.78, .2, .2, DARK); k.box(0, .6, 2.2, 1.78, .2, .18, DARK); k.box(0, .86, -2.15, 1.0, .22, .06, DARK); // 前後のバンパーと格子
-  for (const s of [-1, 1]) for (const z of [-1.35, 1.32]) { k.box(s * .87, 1.0, z, .2, .07, 1.06, DARK, .02); k.box(s * .87, .84, z - .52, .2, .34, .07, DARK, .02); k.box(s * .87, .84, z + .52, .2, .34, .07, DARK, .02); k.box(s * .80, .72, z, .1, .5, .96, [.015, .015, .02]); }
-  for (const s of [-1, 1]) { k.box(s * .87, .5, 0, .16, .07, 1.5, DARK, .02); k.box(s * .98, 1.3, -.62, .18, .16, .08, DARK, .02); k.box(s * .55, 1.95, .8, .05, .05, 2.1, DARK, .01); k.box(s * .62, 1.0, 2.15, .02, .02, .02, DARK); }
-  for (let i = 0; i < 6; i++) k.box(0, 1.98, -.15 + i * .38, 1.24, .035, .05, DARK, .01); // 屋根の荷台
-  k.box(0, .74, 2.24, .42, .13, .02, CREAM, .005); return k.done();
-}
-function lamps() { const k = kit(); for (const s of [-1, 1]) { k.box(s * .66, .9, -2.17, .26, .2, .06, [1, .93, .72], .02); k.box(s * .77, .98, 2.15, .14, .26, .05, [.95, .06, .03], .02); } return k.done(); }
-function wheel(w = .25, R = .42) {
-  const b = build(), n = 28, prof = [[-w / 2, .2], [-w / 2, R - .05], [-w / 2 + .05, R], [w / 2 - .05, R], [w / 2, R - .05], [w / 2, .2], [w / 2 - .05, .19], [w / 2 - .06, 0]], rows = [];
-  for (let i = 0; i <= n; i++) { const a = i / n * TAU, r = prof.map(([x, q], j) => { const t = j === 2 || j === 3 ? q - (i % 2) * .022 : q, c = j < 5 ? .035 : j === 5 ? .05 : .42 + .12 * (i % 7 < 3 ? 1 : 0); return b.v(x, Math.cos(a) * t, Math.sin(a) * t, c, c, c * 1.02); }); rows.push(r); if (i) for (let j = 1; j < prof.length; j++) { const p = rows[i - 1]; b.f(p[j - 1], p[j], r[j - 1], p[j], r[j], r[j - 1]); } }
-  return b.done();
-}
 function inn() { // 塩のブロックと草ぶき屋根の宿
   const k = kit(), block = (x0, x1, z0, z1, h) => {
     const rows = Math.round(h / .5); for (let r = 0; r < rows; r++) for (const [ax, a0, a1, f] of [[0, x0, x1, z0], [0, x0, x1, z1], [1, z0, z1, x0], [1, z0, z1, x1]]) {
@@ -65,7 +45,7 @@ function windows() { const k = kit(), c = [1, .74, .32]; for (const s of [-1, 1]
 
 export async function createRideWorld(canvas, light) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, stencil: true }); const maxRatio = Math.min(devicePixelRatio || 1, light ? 1.5 : 2); let ratio = maxRatio, W = 1, H = 1, slow = 0, cnt = 0;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(66, 1, .2, 1200), [lake, people] = await Promise.all([createLake(scene), loadPeople()]);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(66, 1, .2, 1200), [lake, people] = await Promise.all([createLake(scene), loadPeople()]), truck = await loadTruck(lake);
   for (const n of ['night', 'sunset', 'day']) { await lake.setTime(n); renderer.initTexture?.(await lake.preload(n)); } lake.setWet(1);
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), dim = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, color: '#a9b6c8' });
   const glow = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), glowDim = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, color: '#b0a8a0' });
@@ -79,12 +59,13 @@ export async function createRideWorld(canvas, light) {
   const mb = build(); let pr = null; for (let i = 0; i <= 240; i++) { const a = i / 240 * TAU, d = (a - 5.4 + TAU) % TAU, v = Math.max(0, 1 - Math.abs(d - .5) / .42), h = 10 + 9 * Math.sin(a * 3 + 1) + 6 * Math.sin(a * 7) + 3 * Math.sin(a * 23) + 1.5 * Math.sin(a * 61) + 62 * v ** 1.5 + 4 * v * Math.sin(a * 90), y = Math.max(1, h), row = [0, .35, 1].map(k => mb.v(Math.sin(a) * 1000, y * k, Math.cos(a) * 1000, 1 - k * .35, 1 - k * .28, 1 - k * .16)); if (pr) for (let j = 0; j < 2; j++) mb.f(pr[j], row[j], pr[j + 1], row[j], row[j + 1], pr[j + 1]); pr = row; }
   const mg = mb.done(), mm = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, depthTest: false, depthWrite: false }), hill = new T.Mesh(mg, mm), hill2 = new T.Mesh(mg, mm); hill.renderOrder = hill2.renderOrder = -8; hill2.scale.y = -1; hill.frustumCulled = hill2.frustumCulled = false; scene.add(hill, hill2);
 
-  const car = group(); const bodyP = both(carBody(), car), lampP = both(lamps(), car, true), wg = wheel(), wheels = [[-.84, -1.35], [.84, -1.35], [-.84, 1.32], [.84, 1.32]].map(([x, z]) => { const p = both(wg, car); p[0].position.set(x, .42, z); p[0].rotation.y = x < 0 ? Math.PI : 0; return p[0]; });
-  const spare = both(wheel(.2, .36), car)[0]; spare.position.set(.12, 1.0, 2.32); spare.rotation.set(0, -Math.PI / 2, 0);
-  // 屋根の荷台に座る人たち。外を向いて足を下ろし、手を振る。宿に着いた人は、宿の前で喜ぶ
-  const sit = [['w', 1], ['m', 1], ['w', 0], ['m', 0]].map(([k, up]) => people.bake(k, { legL: -1.45, legR: -1.38, kneeL: 1.25, kneeR: 1.15, armL: up ? 2.75 : .5, foreL: up ? .25 : 0, armR: up ? .55 : 2.6, foreR: up ? 0 : .3, spread: .08, lean: .1, nod: -.1 })), stand = ['w', 'm'].map(k => people.bake(k, { armL: 2.6, armR: 2.75, foreL: .2, foreR: .15, spread: .12 }));
-  const SEAT = [[-.27, 1.62, 0], [.27, 1.62, 0], [-.42, .9, -1], [.42, .9, 1], [-.42, .38, -1], [.42, .38, 1], [-.42, 1.38, -1], [.42, 1.38, 1], [-.24, -.02, 2], [.24, -.02, 2]];
-  const load = SEAT.map(([x, z, d], i) => { const m = both(sit[i % 4], car)[0]; m.position.set(x, 2.06 - people.hip + .07, z); m.rotation.y = d * Math.PI / 2; m.visible = false; return m; });
+  // 軽トラック
+  const car = group(), skin = geo => { const p = both(geo, car); p.forEach((m, i) => { m.material = truck.mats[i]; }); return p[0]; }; skin(truck.body);
+  const wheels = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([s, i]) => { const w = skin(truck.wheel); w.position.set(s * WHEEL.x, WHEEL.r, WHEEL.z[i]); return w; });
+  // 荷台の人たち。立って枠につかまる人と、あおりに腰かけて手を振る人。宿に着いた人は、宿の前で喜ぶ
+  const sit = [['w', 1], ['m', 0], ['m', 1], ['w', 0]].map(([k, up]) => people.bake(k, { legL: -1.42, legR: -1.34, kneeL: 1.38, kneeR: 1.25, armL: up ? 2.75 : .45, foreL: up ? .25 : .2, armR: up ? .5 : 2.6, foreR: up ? .2 : .3, spread: .06, lean: .06, nod: -.1 })), hold = ['m', 'w'].map((k, i) => people.bake(k, { armL: i ? 2.75 : 1.15, foreL: i ? .2 : .35, armR: i ? 1.15 : 2.75, foreR: i ? .35 : .2, spread: .1, lean: .07 })), stand = ['w', 'm'].map(k => people.bake(k, { armL: 2.6, armR: 2.75, foreL: .2, foreR: .15, spread: .12 }));
+  const SEAT = SEATS.map(([x, y, z, r, up]) => [x, up ? y : y - people.hip + .07, z, r, up]);
+  const load = SEAT.map(([x, y, z, r, up], i) => { const m = both(up ? hold[x < 0 ? 0 : 1] : sit[i % 4], car)[0]; m.position.set(x, y, z); m.rotation.y = r; m.visible = false; return m; });
   const far = SEAT.map((_, i) => both(stand[i % 2])[0]);
   const safe = SEAT.map((_, i) => { const m = both(stand[i % 2])[0]; m.visible = false; return m; });
   const innP = group(); const innMat = mat.clone(); innMat.emissive.set('#ff9a3c'); both(inn(), innP)[0].material = innMat; both(windows(), innP, true);
@@ -112,7 +93,7 @@ export async function createRideWorld(canvas, light) {
   const TN = 90, trails = [-1, 1].map(s => { const p = new Float32Array(TN * 6), a = new Float32Array(TN * 4), g = new T.BufferGeometry(), ix = []; for (let i = 0; i < TN - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('k', new T.BufferAttribute(a, 2)); g.setIndex(ix);
     const m = new T.Mesh(g, trailMat); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return { s, p, a, g, pts: [] }; });
   // 風の線。速いほど増える
-  const WN = 46, wp = new Float32Array(WN * 12), wa = new Float32Array(WN * 4), wind = Array.from({ length: WN }, () => ({ t: 9, l: 0 })), wgeo = new T.BufferGeometry(); wgeo.setAttribute('position', new T.BufferAttribute(wp, 3)); wgeo.setAttribute('a', new T.BufferAttribute(wa, 1)); { const ix = []; for (let i = 0; i < WN; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); wgeo.setIndex(ix); }
+  const WN = 80, wp = new Float32Array(WN * 12), wa = new Float32Array(WN * 4), wind = Array.from({ length: WN }, () => ({ t: 9, l: 0 })), wgeo = new T.BufferGeometry(); wgeo.setAttribute('position', new T.BufferAttribute(wp, 3)); wgeo.setAttribute('a', new T.BufferAttribute(wa, 1)); { const ix = []; for (let i = 0; i < WN; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); wgeo.setIndex(ix); }
   const windM = new T.Mesh(wgeo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: 2, vertexShader: 'attribute float a;varying float v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float v;void main(){gl_FragColor=vec4(1.,1.,1.,v);}' })); windM.frustumCulled = false; windM.renderOrder = 6; scene.add(windM);
   // 後ろへ吹く加速の光
   const jetMat = S('uniform float p;uniform vec3 c;void main(){float y=1.-q.y,w=.5*(1.-y)*(.7+.3*sin(t*60.+y*9.));float a=(1.-smoothstep(w*.2,w,abs(q.x-.5)))*pow(1.-y,1.5);gl_FragColor=vec4(mix(c,vec3(1.),a*a*.7),a*p);}', { p: { value: 0 }, c: { value: new T.Color('#4fd8ff') } }, true), jets = [-.5, .5].map(x => { const m = new T.Mesh(flat, jetMat); m.renderOrder = 4; m.userData.x = x; scene.add(m); return m; });
@@ -151,7 +132,7 @@ export async function createRideWorld(canvas, light) {
       trails.forEach(r => { r.pts.length = 0; }); jet = dip = slide = 0; g.ramps.forEach((o, i) => { ramps[i][0].position.set(o.x, 0, o.z); ramps[i][0].rotation.y = i; }); g.flocks.forEach((o, i) => flocks[i].position.set(o.x, 0, o.z));
       g.pools.forEach((o, i) => { pools[i].position.set(o.x, .012, o.z); pools[i].scale.set(o.r * 2.3, 1, o.r * 2.3); pools[i].rotation.y = o.seed * 6; });
     },
-    boost(why, sec) { kick = Math.min(3.2, 1.6 + sec); jet = 1; const bx = Math.sin(g.h), bz = Math.cos(g.h); for (const s of [-1, 1]) spray(g.x + bx * 2 + bz * s, g.z + bz * 2 - bx * s, g.vx * .2 + bz * s * 5, g.vz * .2 - bx * s * 5, 26, 5, .10); },
+    boost(why, sec) { kick = why === 'drift' ? Math.min(4, 2.6 + sec) : Math.min(2.6, 1.2 + sec); jet = 1; const bx = Math.sin(g.h), bz = Math.cos(g.h); for (const s of [-1, 1]) spray(g.x + bx * 2 + bz * s, g.z + bz * 2 - bx * s, g.vx * .2 + bz * s * 5, g.vz * .2 - bx * s * 5, 26, 5, .10); },
     gear() { kick = Math.max(kick, 1.1); for (const s of [-1, 1]) spray(g.x + Math.cos(g.h) * s, g.z - Math.sin(g.h) * s, g.vx * .3 + Math.cos(g.h) * s * 6, g.vz * .3 - Math.sin(g.h) * s * 6, 14, 3, .08); },
     land(air) { shake = .35 + air * .5; dip = -.22 - air * .2; for (let i = 0; i < 70; i++) { const a = i / 70 * TAU; spray(g.x + Math.cos(a) * 1.4, g.z + Math.sin(a) * 1.4, Math.cos(a) * 8 + g.vx * .5, Math.sin(a) * 8 + g.vz * .5, 1, 3.5, .12); } },
     picked(p) { kick = Math.max(kick, .5); let r = shown.find(q => q.of === p) || shown.find(q => !q.busy); if (r.busy) { hop = hop.filter(o => o.who !== r); } r.of = p; r.busy = true; hop.push({ x: p.x, z: p.z, t: 0, i: g.aboard - 1, who: r, spin: rnd(p.seed * 99) < .5 ? 1 : -1 }); spray(p.x, p.z, 0, 0, 18, 3); },
@@ -163,18 +144,18 @@ export async function createRideWorld(canvas, light) {
       const h = lake.haze; const md = 1 - .5 * clamp((k - .25) / .3); mm.color.setRGB(h.x * .70 * md, h.y * .74 * md, h.z * .92 * md); innMat.emissiveIntensity = dark * .34; pu.c.value.set(h.x * .6 + .42, h.y * .6 + .42, h.z * .6 + .42);
       for (const m of [smokeMat, smokeMat2, poolMat, ringMat, beamMat, headMat]) { m.uniforms.t.value = now; m.uniforms.dark.value = dark; }
       // 車
-      const c = car[0], acc = (g.v - lastV) / Math.max(dt, .001); lastV = g.v; const f = 1 - Math.exp(-dt * 7); slide += ((g.drift ? g.steer * .42 : g.steer * .07) - slide) * (1 - Math.exp(-dt * 6)); dip += (0 - dip) * (1 - Math.exp(-dt * 9)); roll += (-g.steer * Math.min(1, sp / 18) * (g.drift ? .13 : .085) - roll) * f; pitch += ((g.y > 0 ? Math.max(-.16, Math.min(.2, g.vy * .028)) : Math.max(-.05, Math.min(.09, acc * .004 + (g.boost > 0 ? .035 : 0)))) - pitch) * f;
-      c.position.set(g.x, Math.abs(Math.sin(now * 23)) * .012 * Math.min(1, sp / 15) + (g.wet ? -.16 : 0) - g.aboard * .006 + g.y + dip, g.z); c.rotation.set(pitch, g.h - slide, roll, 'YXZ'); spin -= sp * dt / .42;
+      const c = car[0], acc = (g.v - lastV) / Math.max(dt, .001); lastV = g.v; const f = 1 - Math.exp(-dt * 7); slide += ((g.drift ? g.steer * .42 : g.steer * .07) - slide) * (1 - Math.exp(-dt * 6)); dip += (0 - dip) * (1 - Math.exp(-dt * 9)); roll += (-g.steer * Math.min(1, sp / 18) * (g.drift ? .13 : .085) - roll) * f; pitch += ((g.y > 0 ? Math.max(-.16, Math.min(.2, g.vy * .028)) : Math.max(-.05, Math.min(.13, acc * .004 + (g.boost > 0 ? .07 : 0)))) - pitch) * f;
+      c.position.set(g.x, Math.abs(Math.sin(now * 23)) * .012 * Math.min(1, sp / 15) + (g.wet ? -.16 : 0) - g.aboard * .006 + g.y + dip, g.z); c.rotation.set(pitch, g.h - slide, roll, 'YXZ'); spin -= sp * dt / WHEEL.r; truck.u.night.value = dark; truck.u.rise.value = c.position.y; truck.u.brake.value += ((acc < -6 || g.drift ? 1 : 0) - truck.u.brake.value) * f;
       wheels.forEach((w, i) => { const s = i % 2 ? 1 : -1; w.rotation.set(spin * 1, 0, 0); w.rotation.order = 'YXZ'; w.rotation.y = i < 2 ? -g.steer * .42 : 0; w.scale.x = s; });
       // 遠くで手を振る人は、軽い形で描く
       g.people.forEach((p, i) => { const m = far[i], on = p.state === 0 && !shown.some(s => s.of === p) && Math.hypot(p.x - g.x, p.z - g.z) < 190; m.visible = on; if (on) { m.position.set(p.x, Math.max(0, Math.sin(now * 7 + p.seed * 9)) * .22, p.z); m.rotation.y = Math.atan2(g.x - p.x, g.z - p.z); m.rotation.z = Math.sin(now * 5 + i) * .07; } });
       // 座っている人。揺れに合わせて体が傾く
-      load.forEach((m, i) => { m.visible = i < g.aboard - hop.length; m.position.y = 2.06 - people.hip + .07 + Math.max(0, Math.sin(now * 9 + i * 1.7)) * .035 + Math.max(0, -dip) * .5; m.rotation.z = Math.sin(now * 7 + i * 2) * .05; m.rotation.x = Math.sin(now * 5 + i) * .03; });
-      // 飛び乗る。助走して踏み切り、走っている車の屋根へ弧を描く
+      load.forEach((m, i) => { m.visible = i < g.aboard - hop.length; m.position.y = SEAT[i][1] + Math.max(0, Math.sin(now * 9 + i * 1.7)) * .035 + Math.max(0, -dip) * .5; m.rotation.z = Math.sin(now * 7 + i * 2) * .05; m.rotation.x = Math.sin(now * 5 + i) * .03; });
+      // 飛び乗る。助走して踏み切り、走っている軽トラックの荷台へ弧を描く
       for (const o of hop) {
-        o.t += dt; const q = clamp(o.t / .62), a = g.h - slide, [sx, sz] = SEAT[o.i], tx = g.x + Math.cos(a) * sx + Math.sin(a) * sz, tz = g.z - Math.sin(a) * sx + Math.cos(a) * sz, e = q * q * (1.6 - .6 * q), r = o.who;
-        r.root.position.set(o.x + (tx - o.x) * e, (2.06 - people.hip + g.y) * e + Math.sin(q * Math.PI) * 2.3, o.z + (tz - o.z) * e); r.root.rotation.y = Math.atan2(tx - o.x, tz - o.z) + ease(clamp((q - .35) / .65)) * Math.PI * o.spin;
-        const u = Math.sin(q * Math.PI), n = clamp((q - .6) / .4); r.pose({ armL: 1.2 + u * 1.5, armR: 1.2 + u * 1.5, legL: -.9 * u - 1.45 * n, legR: .6 * u - 1.38 * n, kneeL: 1.2 * u + 1.2 * n, kneeR: .8 * u + 1.1 * n, lean: .2 * (1 - q), spread: .1 }); r.show(true, .6);
+        o.t += dt; const q = clamp(o.t / .62), a = g.h - slide, [sx, sy, sz, , up] = SEAT[o.i], tx = g.x + Math.cos(a) * sx + Math.sin(a) * sz, tz = g.z - Math.sin(a) * sx + Math.cos(a) * sz, e = q * q * (1.6 - .6 * q), r = o.who;
+        r.root.position.set(o.x + (tx - o.x) * e, (sy + g.y) * e + Math.sin(q * Math.PI) * 2.3, o.z + (tz - o.z) * e); r.root.rotation.y = Math.atan2(tx - o.x, tz - o.z) + ease(clamp((q - .35) / .65)) * Math.PI * o.spin;
+        const u = Math.sin(q * Math.PI), n = up ? 0 : clamp((q - .6) / .4); r.pose({ armL: 1.2 + u * 1.5, armR: 1.2 + u * 1.5, legL: -.9 * u - 1.45 * n, legR: .6 * u - 1.38 * n, kneeL: 1.2 * u + 1.2 * n, kneeR: .8 * u + 1.1 * n, lean: .2 * (1 - q), spread: .1 }); r.show(true, .6);
         if (q >= 1) { r.show(false); r.of = null; r.busy = false; dip = -.13; world.onLand?.(); }
       }
       hop = hop.filter(o => o.t < .62);
@@ -182,9 +163,9 @@ export async function createRideWorld(canvas, light) {
       for (const o of out) { o.t += dt; const q = clamp((o.t - o.w) / .8), m = safe[o.i]; if (q <= 0 && o.t < o.w) { m.visible = false; continue; } m.visible = true; const j = q >= 1 ? Math.max(0, Math.sin(now * 7 + o.i * 1.3)) * .22 : 0; m.position.set(o.x + (o.tx - o.x) * q, 1.1 * (1 - q) + Math.sin(q * Math.PI) * 2.4 + j, o.z + (o.tz - o.z) * q); m.rotation.y = Math.atan2(g.x - m.position.x, g.z - m.position.z); }
       head.position.set(g.x - Math.sin(g.h) * 2.3, .03, g.z - Math.cos(g.h) * 2.3); head.rotation.y = g.h; head.visible = dark > .02;
       const lvC = g.level === 2 ? '#ffb030' : '#4fd8ff'; jet = g.boost > 0 ? Math.min(1, jet + dt * 8) : Math.max(0, jet - dt * 4); jetMat.uniforms.p.value = Math.max(jet, g.drift && g.level ? .55 + .2 * Math.sin(now * 40) : 0); if (g.drift || jet < .05) jetMat.uniforms.c.value.set(lvC);
-      for (const m of jets) { const a = g.h - slide, l = jet > .05 ? 2.6 + jet * 2.4 : 1.3, x = m.userData.x, z = 2.2 + l / 2; m.visible = jetMat.uniforms.p.value > .02; m.scale.set(.75, 1, l); m.rotation.y = a + Math.PI; m.position.set(g.x + Math.cos(a) * x + Math.sin(a) * z, g.y + .46, g.z - Math.sin(a) * x + Math.cos(a) * z); }
+      for (const m of jets) { const a = g.h - slide, l = jet > .05 ? 2.6 + jet * 4.2 : 1.3, x = m.userData.x, z = 2.2 + l / 2; m.visible = jetMat.uniforms.p.value > .02; m.scale.set(.75, 1, l); m.rotation.y = a + Math.PI; m.position.set(g.x + Math.cos(a) * x + Math.sin(a) * z, g.y + .46, g.z - Math.sin(a) * x + Math.cos(a) * z); }
       // 航跡
-      for (const r of trails) { const a = g.h - slide, x = g.x + Math.sin(a) * 1.4 + Math.cos(a) * r.s * .84, z = g.z + Math.cos(a) * 1.4 - Math.sin(a) * r.s * .84, l = r.pts[0], m = r.pts[1]; for (const q of r.pts) q.t += dt; if (!m || Math.hypot(m.x - x, m.z - z) > .9) r.pts.unshift({ x, z, t: 0, nx: Math.cos(a), nz: -Math.sin(a), v: g.y > .1 ? 0 : Math.min(1, sp / 20) * (g.drift || g.boost > 0 ? 1 : .6) }); else { l.x = x; l.z = z; } if (r.pts.length > TN) r.pts.length = TN;
+      for (const r of trails) { const a = g.h - slide, x = g.x + Math.sin(a) * 1.24 + Math.cos(a) * r.s * .72, z = g.z + Math.cos(a) * 1.24 - Math.sin(a) * r.s * .72, l = r.pts[0], m = r.pts[1]; for (const q of r.pts) q.t += dt; if (!m || Math.hypot(m.x - x, m.z - z) > .9) r.pts.unshift({ x, z, t: 0, nx: Math.cos(a), nz: -Math.sin(a), v: g.y > .1 ? 0 : Math.min(1, sp / 20) * (g.drift || g.boost > 0 ? 1 : .6) }); else { l.x = x; l.z = z; } if (r.pts.length > TN) r.pts.length = TN;
         for (let i = 0; i < TN; i++) { const q = r.pts[Math.min(i, r.pts.length - 1)], w = .16 + q.t * .55, al = i < r.pts.length ? q.v * Math.max(0, 1 - q.t / 1.9) * .75 : 0, o = i * 6; r.p[o] = q.x - q.nx * w; r.p[o + 2] = q.z - q.nz * w; r.p[o + 3] = q.x + q.nx * w; r.p[o + 5] = q.z + q.nz * w; r.p[o + 1] = r.p[o + 4] = .02; r.a.set([al, -1, al, 1], i * 4); } r.g.attributes.position.needsUpdate = r.g.attributes.k.needsUpdate = true; }
       if (sp > 4 && g.y < .1) { emit += dt * sp * (g.drift ? 7 : 4); const bx = Math.sin(g.h), bz = Math.cos(g.h); while (emit > 1) { emit--; const s = Math.random() < .5 ? -1 : 1, slip = Math.abs(g.steer); spray(g.x + bx * 1.5 + bz * s * .9, g.z + bz * 1.5 - bx * s * .9, g.vx * .35 + bz * s * (2 + slip * 2), g.vz * .35 - bx * s * (2 + slip * 2), 1, 1.2 + sp * .06 + slip * 2, .045 + sp * .002); } }
       // 人と煙。近い2人だけ、くわしく描く
@@ -197,13 +178,13 @@ export async function createRideWorld(canvas, light) {
       for (let i = 0; i < N; i++) { if (inf[i * 2] <= 0) continue; const o = i * 3; vel[o + 1] -= 9 * dt; for (let j = 0; j < 3; j++) pos[o + j] += vel[o + j] * dt; if (pos[o + 1] < 0) { pos[o + 1] = 0; vel[o + 1] *= -.2; } inf[i * 2] -= dt * 1.35; }
       geo.attributes.position.needsUpdate = geo.attributes.inf.needsUpdate = true;
       for (let i = 0; i < 6; i++) { const o = g.flocks[i], m = flocks[i], q = m.material.uniforms; q.t.value = now; q.f.value = o.fly < 0 ? 0 : g.time - o.fly; q.dir.value = o.dir; q.lit.value = 1 - dark * .55; m.visible = q.f.value < 14; }
-      const fast = clamp((sp - 27) / 22);
+      const fast = clamp((sp - 26) / 42);
       // カメラ。車のうしろから追う。始まりと終わりだけ、回り込む
       const dh = Math.atan2(Math.sin(g.h - yaw), Math.cos(g.h - yaw)); yaw += dh * (1 - Math.exp(-dt * 4.2)); shake *= Math.exp(-dt * 5); kick *= Math.exp(-dt * 4);
-      const q = shake * .22, j = () => (Math.random() - .5) * q; let back = 11.2 - fast * 2.2 + kick * .55, high = 4.7 - fast * 1.3 + g.y * .5, ang = yaw, look = 11;
+      const q = shake * .22, j = () => (Math.random() - .5) * q; let back = 10.2 - fast * 3.2 + kick * 1.0, high = 4.5 - fast * 1.7 + g.y * .5, ang = yaw, look = 11;
       if (mode === 'title') { ang = yaw + .5 + Math.sin(now * .15) * .25; back = 8.6; high = 2.5; look = 2; } if (mode === 'intro') { const e = ease(clamp(clock / 4)); ang = yaw + 2.3 * (1 - e); high = 2.2 + 2.5 * e; back = 9 + 1.4 * e; look = 1 + 10 * e; } if (mode === 'end') { ang = yaw + clock * .35; high = 3; look = 3; }
-      camera.position.set(g.x + Math.sin(ang) * back + j(), high + j() + fast * (Math.random() - .5) * .025, g.z + Math.cos(ang) * back + j()); const lx = g.x - Math.sin(ang) * look, lz = g.z - Math.cos(ang) * look; camera.rotation.set(Math.atan2(1.7 - camera.position.y, Math.hypot(lx - camera.position.x, lz - camera.position.z)), ang, roll * .25, 'YXZ');
-      const fov = 58 + sp * .22 + fast * 15 + kick * 3.2; if (Math.abs(fov - camera.fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      camera.position.set(g.x + Math.sin(ang) * back + j(), high + j() + fast * (Math.random() - .5) * .05, g.z + Math.cos(ang) * back + j()); const lx = g.x - Math.sin(ang) * look, lz = g.z - Math.cos(ang) * look; camera.rotation.set(Math.atan2(1.7 - camera.position.y, Math.hypot(lx - camera.position.x, lz - camera.position.z)), ang, roll * .25, 'YXZ');
+      const fov = Math.min(104, 56 + Math.min(sp, 40) * .2 + fast * 30 + kick * 3.4); if (Math.abs(fov - camera.fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
       // 風の線を、カメラの前から後ろへ流す
       const fx = -Math.sin(ang), fz = -Math.cos(ang), rx = -fz, rz = fx; for (let i = 0; i < WN; i++) { const o = wind[i]; o.t += dt; if (o.t > .5 && mode === 'play' && i < WN * fast) { o.t = Math.random() * .1; const a = Math.random() * TAU, r = 3.2 + Math.random() * 5; o.x = Math.cos(a) * r; o.y = Math.max(.3, 2.4 + Math.sin(a) * r); o.l = 5 + Math.random() * 9; o.d = 42 + Math.random() * 14; }
         const on = o.t < .5 ? fast * Math.sin(Math.min(1, o.t / .5) * Math.PI) * .42 : 0, d = (o.d || 0) - o.t * 95, w = .018 + .02 * fast; for (let e = 0; e < 4; e++) { const q = d + (e > 1 ? o.l : 0), s = (o.x || 0) + (e % 2 ? w : -w); wp.set([camera.position.x + fx * q + rx * s, (o.y || 0) + (e % 2 ? w : -w), camera.position.z + fz * q + rz * s], (i * 4 + e) * 3); wa[i * 4 + e] = e > 1 ? 0 : on; } }

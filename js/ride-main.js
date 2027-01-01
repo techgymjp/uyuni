@@ -97,7 +97,7 @@ function frame(now) {
   if (state === 'play') {
     world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
     if (!boosted && clock > 7 && $('hint').textContent !== t.hint2) { $('hint').textContent = t.hint2; $('hint').classList.remove('gone'); } // 加速のこつは、走り慣れてから出す
-    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + v * .034 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
+    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + Math.min(v, 75) * .027 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') compass();
   if (state === 'intro' && clock > 5) begin();

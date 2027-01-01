@@ -16,7 +16,7 @@ export const TIMES = {
   sunset: { sky: 'sunset.webp', sun: [.10, .16, -1], key: ['#ffb56a', 1.7], fill: ['#8f97c4', '#7a6a78', 1.15], amb: [.42, .41, .50], lit: [1.25, .78, .42], haze: [.80, .66, .48], shadow: ['#4a4a66', .55] },
   night: { sky: 'night.webp', sun: [-.3, .8, -.4], key: ['#b9caff', .9], fill: ['#7d93cc', '#56648c', 1.15], amb: [.09, .12, .20], lit: [.06, .08, .12], haze: [.17, .22, .32], shadow: ['#0c1222', .5] },
 };
-const SKY = `uniform sampler2D sky,sky2;uniform float mixk;
+export const SKY = `uniform sampler2D sky,sky2;uniform float mixk;
 vec3 skyAt(vec3 d){float a=atan(d.x,-d.z)*.31830989;float e=asin(clamp(d.y,0.,1.))*.81851114;
   vec2 q=vec2(.5+a,min(e,.995));vec3 c=texture2D(sky,q).rgb;if(mixk>0.)c=mix(c,texture2D(sky2,q).rgb,mixk);return c;}`;
 
@@ -82,7 +82,7 @@ export async function createLake(scene) {
     col(shadowMat.color, p.shadow[0], q.shadow[0], k); lake.shade = n(p.shadow[1], q.shadow[1]); lake.setWet(lake.wet);
   }
   const lake = {
-    sun: new T.Vector3(), flatten, shadowMat, wet: 0, time: '',
+    uniforms: u, sun: new T.Vector3(), flatten, shadowMat, wet: 0, time: '',
     offset: u.off.value, haze: u.haze.value,
     async preload(name) {
       if (!skies[name]) { const s = skies[name] = await loadTexture(TIMES[name].sky, false); s.wrapS = T.MirroredRepeatWrapping; s.generateMipmaps = false; s.minFilter = 1006; }
