@@ -33,7 +33,7 @@ function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = wate
 function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
 function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
 function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
-function begin() { slow = 0; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+function begin() { slow = 0; geared = {}; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
 
 // ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
 let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
@@ -47,7 +47,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 // ---- 走っている間の表示
 const MAN = '<svg viewBox="0 0 12 22"><circle cx="6" cy="4" r="3.600"/><path d="M1.500 22V12a4.500 4.500 0 0 1 9 0v10z"/></svg>', men = $('men'); men.innerHTML = MAN.repeat(PEOPLE);
 const marks = $('marks'), dots = Array.from({ length: PEOPLE }, () => marks.appendChild(document.createElement('i'))), innMark = $('innMark');
-let slow = 0, boosted = 0;
+let slow = 0, boosted = 0, geared = {};
 function paint() { [...men.children].forEach((e, i) => { e.classList.toggle('home', i < g.home); e.classList.toggle('car', i >= g.home && i < g.home + g.aboard); }); }
 function compass() { // 正面を中心にした、左右180度の帯
   const w = marks.clientWidth / 2, put = (e, o, d, in_) => { const b = -bearing(g, o) / Math.PI, x = Math.sign(b) * Math.abs(b) ** .7; e.style.transform = `translateX(${(x * w).toFixed(1)}px) scale(${in_ ? 1 : Math.max(.5, Math.min(1.35, 1.5 - d / 260)).toFixed(2)})`; };
@@ -58,9 +58,9 @@ function pop(text) { const e = document.createElement('b'); e.className = 'pop';
 function events(list) {
   for (const e of list) {
     if (e.type === 'pick') { world.picked(e.p); audio.play('jump', .35, 1.3); audio.play('cheer', .4, .9 + e.p.seed * .3); navigator.vibrate?.(15); paint(); slow = .16; pop(e.chain > 1 ? `+1  ×${e.chain}` : '+1'); }
-    if (e.type === 'boost') { world.boost(e.why, e.sec); if (e.why !== 'pick' && e.why !== 'home') audio.play('boost', e.why === 'drift' ? .55 : .35, e.sec > 1.2 ? 1.12 : .95); navigator.vibrate?.(18); if (e.why === 'drift') boosted++; if (e.why === 'drift' && boosted === 1) $('hint').classList.add('gone'); }
-    if (e.type === 'gear') { world.gear(); audio.play('gear', .32 + e.gear * .06, .9 + e.gear * .14); navigator.vibrate?.(8); }
-    if (e.type === 'charge') { audio.play('charge', .28, e.lv === 2 ? 1.3 : 1); navigator.vibrate?.(8); }
+    if (e.type === 'boost') { world.boost(e.why, e.sec); if (e.why !== 'pick' && e.why !== 'home') audio.play('boost', e.why === 'drift' ? .5 : .3, e.sec > 1.2 ? 1.15 : 1); if (e.why === 'drift') boosted++; if (e.why === 'drift' && boosted === 1) $('hint').classList.add('gone'); }
+    if (e.type === 'gear') { if (g.time - (geared[e.gear] ?? -99) > 12) { world.gear(); audio.play('gear', .3, .85 + e.gear * .15); } geared[e.gear] = g.time; } // 曲がるたびに鳴り直さないようにする
+    if (e.type === 'charge') { audio.play('charge', .2, e.lv === 2 ? 1.3 : 1); }
     if (e.type === 'jump') { audio.play('jump', .5); world.jump = 1; }
     if (e.type === 'land') { world.land(e.air); audio.play('splash', .7, .85); navigator.vibrate?.(30); }
     if (e.type === 'near') audio.play('near', .6);
@@ -97,7 +97,7 @@ function frame(now) {
   if (state === 'play') {
     world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
     if (!boosted && clock > 7 && $('hint').textContent !== t.hint2) { $('hint').textContent = t.hint2; $('hint').classList.remove('gone'); } // 加速のこつは、走り慣れてから出す
-    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + (v % 13) * .035 + v * .024 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
+    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + v * .034 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') compass();
   if (state === 'intro' && clock > 5) begin();
