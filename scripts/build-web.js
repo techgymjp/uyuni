@@ -10,7 +10,7 @@ const seen = new Set(), walk = f => { if (seen.has(f)) return; seen.add(f); put(
 walk('js/ride-main.js'); walk('js/main.js');
 for (const f of ['style.css', 'sky.css', 'ride.css', 'vendor/three.LICENSE', 'assets/icon.png', 'assets/icon-ride.png', 'assets/day.webp', 'assets/sunset.webp', 'assets/night.webp', 'assets/salt.webp', 'assets/person_w.webp', 'assets/person_m.webp', 'assets/hand_w.webp', 'assets/hand_m.webp', 'assets/people.bin', 'assets/truck.bin', 'assets/pinch.bin', 'assets/props.bin', 'assets/pinch_w.webp', ...fs.readdirSync(path.join(root, 'assets/shots')).map(f => 'assets/shots/' + f)]) put(f);
 // .gz は入れない。Android のビルドが勝手に展開して名前を変え、元のファイルとぶつかるため
-if (!app) for (const f of ['assets/people.bin.gz', 'assets/truck.bin.gz', 'assets/pinch.bin.gz', 'assets/props.bin.gz', 'assets/ogp-ride.jpg', 'assets/ogp.jpg']) put(f);
+if (!app) for (const f of ['assets/people.bin.gz', 'assets/truck.bin.gz', 'assets/pinch.bin.gz', 'assets/props.bin.gz', ...fs.readdirSync(path.join(root, 'assets/ogp')).map(f => 'assets/ogp/' + f), 'assets/ogp.jpg']) put(f);
 
 const mode = process.env.ADMOB_MODE === 'production' ? 'production' : 'test';
 const version = process.env.VERSION_CODE ? `v${process.env.VERSION_NAME || require('../package.json').version} (build ${process.env.VERSION_CODE})` : 'dev';
