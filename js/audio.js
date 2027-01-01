@@ -114,6 +114,7 @@ export function startMusic(vol = .22) {
   bgm.buffer = buf.bgm; bgm.loop = true; g.gain.value = vol;
   low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 11000; bgm.connect(g).connect(low).connect(master); bgm.start(); began = ctx.currentTime;
 }
+export function musicRate(r) { if (bgm) bgm.playbackRate.setTargetAtTime(r, ctx.currentTime, .4); }
 // 鏡の中では、曲が水の中のようにこもる
 export function muffle(on) { if (bgm && low) low.frequency.setTargetAtTime(on ? 750 : 11000, ctx.currentTime, .06); }
 export function stopMusic() { if (bgm) { try { bgm.stop(); } catch {} bgm = null; } }

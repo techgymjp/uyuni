@@ -41,7 +41,7 @@ import { createRide, DAY, PEOPLE } from '../js/ride.js';
 import { RIDE } from '../js/i18n-ride.js';
 const drive = (seed, load) => { const g = createRide(seeded(seed * 77)); while (!g.done) g.step(1 / 60, g.auto(load)); return g; }, avg = load => { let n = 0; for (let s = 1; s <= 40; s++) n += drive(s, load).home; return n / 40; };
 test('最後の一台：全員を助けられる配置があり、乗せる人数に迷いがある', () => {
-  assert.ok(avg(4) > avg(1) + 1.5); let all = 0; for (let s = 1; s <= 60; s++) if (drive(s, 5).home === PEOPLE) all++; assert.ok(all > 3, String(all));
+  assert.ok(avg(4) > avg(1) + 1.5); let all = 0; for (let s = 1; s <= 60; s++) if (drive(s, 5).home === PEOPLE) all++; assert.ok(all > 5, String(all));
 });
 test('最後の一台：人は障害物に埋まらず、時間で必ず終わる', () => {
   for (let s = 1; s <= 80; s++) { const g = createRide(seeded(s)); for (const p of g.people) { for (const o of [...g.rocks, ...g.pools]) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) > o.r + 8); } assert.equal(g.rocks.length, 46); assert.equal(g.pools.length, 22); while (!g.done) g.step(1 / 30, Math.sin(g.time * s)); assert.ok(g.time <= DAY + .1 && Number.isFinite(g.x + g.z)); }

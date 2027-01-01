@@ -33,12 +33,12 @@ function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = wate
 function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
 function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
 function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
-function begin() { if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+function begin() { slow = 0; $('hint').textContent = t.hint; if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
 
 // ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
 let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
 view.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); audio.unlock(); if (state === 'intro') { if (clock > .5) begin(); } if (held) return; held = { id: e.pointerId, x: e.clientX, s: 0 }; try { view.setPointerCapture(e.pointerId); } catch {} });
-view.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const r = Math.min(90, stage.clientWidth * .2); let d = (e.clientX - held.x) / r; if (Math.abs(d) > 1) { held.x = e.clientX - Math.sign(d) * r; d = Math.sign(d); } held.s = Math.sign(d) * Math.abs(d) ** 1.25; if (Math.abs(d) > .4) $('hint').classList.add('gone'); });
+view.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const r = Math.min(90, stage.clientWidth * .2); let d = (e.clientX - held.x) / r; if (Math.abs(d) > 1) { held.x = e.clientX - Math.sign(d) * r; d = Math.sign(d); } held.s = Math.sign(d) * Math.abs(d) ** 1.25; if (Math.abs(d) > .4 && $('hint').textContent === t.hint) $('hint').classList.add('gone'); });
 const drop = e => { if (held?.id === e.pointerId) held = null; }; view.addEventListener('pointerup', drop); view.addEventListener('pointercancel', drop);
 view.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 addEventListener('keydown', e => { if (state === 'intro' && e.code === 'Space') { e.preventDefault(); begin(); return; } if (state !== 'play' || !['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) return; e.preventDefault(); keys.add(e.code); $('hint').classList.add('gone'); });
@@ -47,6 +47,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 // ---- 走っている間の表示
 const MAN = '<svg viewBox="0 0 12 22"><circle cx="6" cy="4" r="3.600"/><path d="M1.500 22V12a4.500 4.500 0 0 1 9 0v10z"/></svg>', men = $('men'); men.innerHTML = MAN.repeat(PEOPLE);
 const marks = $('marks'), dots = Array.from({ length: PEOPLE }, () => marks.appendChild(document.createElement('i'))), innMark = $('innMark');
+let slow = 0, boosted = 0;
 function paint() { [...men.children].forEach((e, i) => { e.classList.toggle('home', i < g.home); e.classList.toggle('car', i >= g.home && i < g.home + g.aboard); }); }
 function compass() { // 正面を中心にした、左右180度の帯
   const w = marks.clientWidth / 2, put = (e, o, d, in_) => { const b = -bearing(g, o) / Math.PI, x = Math.sign(b) * Math.abs(b) ** .7; e.style.transform = `translateX(${(x * w).toFixed(1)}px) scale(${in_ ? 1 : Math.max(.5, Math.min(1.35, 1.5 - d / 260)).toFixed(2)})`; };
@@ -56,11 +57,18 @@ function compass() { // 正面を中心にした、左右180度の帯
 function pop(text) { const e = document.createElement('b'); e.className = 'pop'; e.textContent = text; e.style.left = '50%'; e.style.top = '47%'; stage.append(e); e.onanimationend = () => e.remove(); }
 function events(list) {
   for (const e of list) {
-    if (e.type === 'pick') { world.picked(e.p); audio.play('door', .6); audio.play('cheer', .4, .9 + e.p.seed * .3); navigator.vibrate?.(15); paint(); pop('+1'); }
-    if (e.type === 'home') { world.delivered(); audio.play('home', .6); navigator.vibrate?.([15, 40, 15]); paint(); pop(`${g.home} / ${PEOPLE}`); }
+    if (e.type === 'pick') { world.picked(e.p); audio.play('jump', .35, 1.3); audio.play('cheer', .4, .9 + e.p.seed * .3); navigator.vibrate?.(15); paint(); slow = .16; pop(e.chain > 1 ? `+1  ×${e.chain}` : '+1'); }
+    if (e.type === 'boost') { world.boost(e.why, e.sec); if (e.why !== 'pick' && e.why !== 'home') audio.play('boost', e.why === 'drift' ? .55 : .35, e.sec > 1.2 ? 1.12 : .95); navigator.vibrate?.(18); if (e.why === 'drift') boosted++; if (e.why === 'drift' && boosted === 1) $('hint').classList.add('gone'); }
+    if (e.type === 'gear') { world.gear(); audio.play('gear', .32 + e.gear * .06, .9 + e.gear * .14); navigator.vibrate?.(8); }
+    if (e.type === 'charge') { audio.play('charge', .28, e.lv === 2 ? 1.3 : 1); navigator.vibrate?.(8); }
+    if (e.type === 'jump') { audio.play('jump', .5); world.jump = 1; }
+    if (e.type === 'land') { world.land(e.air); audio.play('splash', .7, .85); navigator.vibrate?.(30); }
+    if (e.type === 'near') audio.play('near', .6);
+    if (e.type === 'flock') audio.play('birds', .5);
+    if (e.type === 'home') { world.delivered(e.n); slow = .22; audio.play('home', .6); navigator.vibrate?.([15, 40, 15]); paint(); pop(`${g.home} / ${PEOPLE}`); }
     if (e.type === 'pool') { world.pool(); audio.play('splash', .6); }
     if (e.type === 'bump') { world.bump(e.power); audio.play('bump', .4 + e.power * .4); navigator.vibrate?.(35); }
-    if (e.type === 'tick') audio.play('tick', .5);
+    if (e.type === 'tick') { audio.play('tick', .5); if (e.left === 10) audio.musicRate(1.12); }
     if (e.type === 'end') { const n = g.home; line = e.all ? 'all' : g.aboard ? 'late' : ''; record = n > best; if (record) { best = n; try { localStorage.setItem('uyuni.ride.best', n); } catch {} } quiet(); audio.play(e.all ? 'all' : 'late', .6); go('end'); }
   }
 }
@@ -85,10 +93,11 @@ function frame(now) {
   if (document.hidden || state === 'boot' || !$('howto').hidden) { last = now; return; }
   if (state === 'result') { clock += Math.min(.05, (now - last) / 1000); last = now; return; }
   if (state === 'title' && (skip = !skip)) return; // 題名の画面は、描く回数を半分にする
-  const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; clock += dt;
+  const ms = now - last; let dt = Math.min(.05, ms / 1000); last = now; clock += dt;
   if (state === 'play') {
-    world.measure(ms); events(g.step(dt, auto ? g.auto(auto) : steer()));
-    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .002, .75 + v * .045); water?.set(Math.min(.2, v * .006) * (g.wet ? 1.8 : 1), .7 + v * .02);
+    world.measure(ms); slow = Math.max(0, slow - dt); dt *= slow > 0 ? .38 : 1; events(g.step(dt, auto ? g.auto(auto) : steer()));
+    if (!boosted && clock > 7 && $('hint').textContent !== t.hint2) { $('hint').textContent = t.hint2; $('hint').classList.remove('gone'); } // 加速のこつは、走り慣れてから出す
+    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .0028, (g.y > .1 ? 1.25 : 1) * (.8 + (v % 13) * .035 + v * .024 + (g.boost > 0 ? .25 : 0))); water?.set(g.y > .1 ? 0 : Math.min(.3, v * .006 + (g.drift ? .12 : 0)) * (g.wet ? 1.8 : 1), .7 + v * .02);
   } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
   world.update(dt, state, clock); world.render(); if (state === 'play') compass();
   if (state === 'intro' && clock > 5) begin();
@@ -101,7 +110,7 @@ new ResizeObserver(fit).observe(stage);
 (async () => {
   try {
     const bar = k => $('start').style.setProperty('--p', Math.round(k * 100) + '%');
-    world = await createRideWorld(view, !pc); fit(); toTitle(); bar(.4);
+    world = await createRideWorld(view, !pc); world.onLand = () => { audio.play('door', .6); navigator.vibrate?.(15); }; fit(); toTitle(); bar(.4);
     await audio.loadSounds(k => bar(.4 + k * .6), sounds); ready = true;
   } catch (e) { console.error(e); failed = true; }
   $('start').disabled = false; $('start').textContent = failed ? t.error : t.start;

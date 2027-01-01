@@ -70,10 +70,28 @@ export async function loadPeople() {
       },
     };
   }
+  // 姿勢を付けた人を、頂点に色を持つ軽い形へ焼き直す（遠目の大勢用）。cell はまとめる細かさ（m）
+  const pixels = [];
+  function bake(kind, p, cell = .036) {
+    const o = info['person_' + kind], q = kind === 'w' ? 0 : 1, scene = new T.Scene(), stub = { shadowMat: new T.MeshBasicMaterial(), flatten: new T.Matrix4(), wet: 0 }, who = person(kind, scene, stub);
+    who.pose(p); scene.updateMatrixWorld(true);
+    if (!pixels[q]) { const im = tex[q].image, c = document.createElement('canvas'), w = c.width = Math.min(512, im.width), h = c.height = Math.round(w * im.height / im.width), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); pixels[q] = { d: x.getImageData(0, 0, w, h).data, w, h }; }
+    const px = pixels[q], g = geometry(o), A = g.attributes, n = o.n, M = BONES.map((b, i) => new T.Matrix4().makeTranslation(-o.joints[i][0], -o.joints[i][1], -o.joints[i][2]).premultiply(who.B[b].matrixWorld));
+    const v = new T.Vector3(), cells = new Map(), P = [], C = [], K = [], of = new Int32Array(n), clear = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0, z = 0; for (let j = 0; j < 4; j++) { const w = A.skinWeight.array[i * 4 + j] / 255; if (!w) continue; v.fromBufferAttribute(A.position, i).applyMatrix4(M[A.skinIndex.array[i * 4 + j]]); x += v.x * w; y += v.y * w; z += v.z * w; }
+      const t = (Math.min(px.h - 1, A.uv.array[i * 2 + 1] / 65535 * px.h | 0) * px.w + Math.min(px.w - 1, A.uv.array[i * 2] / 65535 * px.w | 0)) * 4; clear[i] = px.d[t + 3] < 110 ? 1 : 0;
+      const k = Math.round(x / cell) + ',' + Math.round(y / cell) + ',' + Math.round(z / cell); let id = cells.get(k); if (id === undefined) { id = K.length; cells.set(k, id); K.push(0); P.push(0, 0, 0); C.push(0, 0, 0); }
+      of[i] = id; K[id]++; P[id * 3] += x; P[id * 3 + 1] += y; P[id * 3 + 2] += z; const ao = A.color.array[i * 3] / 255; for (let j = 0; j < 3; j++) C[id * 3 + j] += (px.d[t + j] / 255) ** 2.2 * ao;
+    }
+    for (let i = 0; i < K.length; i++) for (let j = 0; j < 3; j++) { P[i * 3 + j] /= K[i]; C[i * 3 + j] /= K[i]; }
+    const ix = [], seen = new Set(); for (let i = 0; i < o.i; i += 3) { const [a, b, c] = [0, 1, 2].map(j => g.index.array[i + j]); if (clear[a] + clear[b] + clear[c] > 1) continue; const x = of[a], y = of[b], z = of[c]; if (x === y || y === z || x === z) continue; const k = [x, y, z].sort((s, t) => s - t).join(); if (seen.has(k)) continue; seen.add(k); ix.push(x, y, z); }
+    const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); r.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3)); r.setIndex(ix); r.computeVertexNormals(); r.userData.tris = ix.length / 3; return r;
+  }
   // 手のひら。肌の透け感と光は、画像に焼き込み済み
   function hand(kind) {
     const o = info['hand_' + kind], m = new T.Mesh(geometry(o), new T.MeshBasicMaterial({ map: tex[kind === 'w' ? 2 : 3] }));
     m.userData.shoulder = o.shoulder; return m;
   }
-  return { person, hand };
+  return { person, hand, bake, hip: info.person_w.joints[0][1] };
 }

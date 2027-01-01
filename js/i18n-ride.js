@@ -25,3 +25,27 @@ ta: ['கடைசி வண்டி: உயுனி', 'உப்பு ஏர
 };
 export const RIDE = {};
 for (const l in SKY) { if (RAW[l]?.length !== KEYS.length) throw new Error(l); RIDE[l] = { best: SKY[l].best, record: SKY[l].record, again: SKY[l].again, ...Object.fromEntries(KEYS.map((k, i) => [k, RAW[l][i]])) }; }
+// 走り慣れたころに出す、加速のこつ
+const HINT2 = {
+ "ja": "大きく曲がってから戻すと、急加速！",
+ "en": "Turn hard, then straighten for a burst!",
+ "es": "¡Gira fuerte y endereza para acelerar!",
+ "pt": "Vire bastante e endireite para acelerar!",
+ "de": "Scharf lenken, dann gerade: Turbo!",
+ "fr": "Tournez fort, puis redressez : turbo !",
+ "it": "Sterza forte, poi raddrizza: turbo!",
+ "ko": "크게 꺾었다가 풀면 급가속!",
+ "id": "Belok tajam, lalu luruskan: melesat!",
+ "ru": "Резкий поворот, затем прямо — рывок!",
+ "vi": "Bẻ lái gắt rồi trả thẳng để tăng tốc!",
+ "tr": "Sert dön, sonra düzelt: hızlan!",
+ "th": "เลี้ยวแรงๆ แล้วคืนตรง เพื่อเร่งพุ่ง!",
+ "ar": "انعطف بقوة ثم استقم لتنطلق!",
+ "hi": "तेज़ मोड़ें, फिर सीधा करें: रफ़्तार!",
+ "bn": "জোরে ঘুরিয়ে সোজা করুন: গতি!",
+ "ur": "زور سے موڑیں، پھر سیدھا کریں: رفتار!",
+ "sw": "Kata kona kali, kisha nyoosha: kasi!",
+ "ta": "வேகமாகத் திருப்பி நேராக்கினால் பாய்ச்சல்!",
+ "zh-Hant": "大幅轉彎後回正，瞬間加速！"
+};
+for (const l in RIDE) { if (!HINT2[l]) throw new Error(l); RIDE[l].hint2 = HINT2[l]; }

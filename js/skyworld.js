@@ -11,7 +11,7 @@ const ease = k => k * k * (3 - 2 * k), rand = s => { const v = Math.sin(s * 127.
 export function build() {
   const p = [], c = [], ix = [];
   return {
-    v(x, y, z, r, g, b) { p.push(x, y, z); c.push(r, g, b); return p.length / 3 - 1; }, f(...a) { ix.push(...a); }, at: i => p[i],
+    v(x, y, z, r, g, b) { p.push(x, y, z); c.push(r, g, b); return p.length / 3 - 1; }, f(...a) { ix.push(...a); }, at: i => p[i], n: () => p.length / 3,
     done() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(c), 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
   };
 }
