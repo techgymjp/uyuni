@@ -1,0 +1,110 @@
+import { createRideWorld } from './rideworld.js';
+import { createRide, bearing, PEOPLE, DAY } from './ride.js';
+import { sounds } from './ridesound.js';
+import * as audio from './audio.js';
+import { TEXT, LANGS, RTL, detect } from './i18n.js';
+import { RIDE } from './i18n-ride.js';
+
+const SITE = 'https://techgymjp.github.io/uyuni/ride/', $ = id => document.getElementById(id);
+const pc = matchMedia('(hover:hover) and (pointer:fine)').matches, stage = $('stage'), view = $('view');
+let lang, t, world, g, state = 'boot', clock = 0, ready = false, failed = false, best = 0, record = false, shot = false, told = false, line = '', motor, water;
+try { best = +localStorage.getItem('uyuni.ride.best') || 0; } catch {}
+
+function setLang(l) {
+  lang = l; t = { ...TEXT[l], ...RIDE[l] };
+  document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = t.title;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; });
+  const [a, b] = t.title.split(/\s*[:：]\s*/), s = document.createElement('small'); s.textContent = b; document.querySelector('h1').replaceChildren(a, s);
+  $('how1').textContent = pc ? t.how1pc : t.how1;
+  $('start').textContent = failed ? t.error : ready ? t.start : t.loading;
+  $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang); $('lang').value = l; paintBest();
+}
+const paintBest = () => { $('line').textContent = line ? t[line] : record ? t.record : `${t.best} ${best} / ${PEOPLE}`; $('result').classList.toggle('win', line === 'all' || record && !line); };
+for (const l of LANGS) $('lang').add(new Option(TEXT[l].name, l));
+{ let saved; try { saved = localStorage.getItem('uyuni.lang'); } catch {} const page = document.documentElement.lang; setLang(TEXT[saved] ? saved : page !== 'ja' && TEXT[page] ? page : detect(navigator.languages)); }
+$('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem('uyuni.lang', lang); } catch {} };
+
+let auto = 0;
+function go(s) {
+  state = s; clock = 0; $('title').hidden = s !== 'title'; $('result').hidden = s !== 'result'; $('hud').hidden = s !== 'play' && s !== 'end'; $('story').hidden = s !== 'intro';
+  $('hint').classList.toggle('gone', s !== 'play');
+}
+function quiet() { audio.stopMusic(); motor?.stop(); water?.stop(); motor = water = null; }
+function fresh() { g = createRide(); world.reset(g); held = null; keys.clear(); }
+function toTitle() { quiet(); fresh(); g.z = -46; go('title'); }
+function start() { if (told) { begin(); return; } told = true; fresh(); go('intro'); audio.play('call', .35); }
+function begin() { if (state !== 'intro') fresh(); record = false; line = ''; shot = false; quiet(); audio.startMusic(.3); motor = audio.loop('engine'); water = audio.loop('water'); audio.play('horn', .35); paint(); go('play'); }
+
+// ---- ハンドル。触れた所を中心に、左右へなぞった分だけ切れる
+let held = null; const keys = new Set(), steer = () => { const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); return k || (held ? held.s : 0); };
+view.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); audio.unlock(); if (state === 'intro') { if (clock > .5) begin(); } if (held) return; held = { id: e.pointerId, x: e.clientX, s: 0 }; try { view.setPointerCapture(e.pointerId); } catch {} });
+view.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const r = Math.min(90, stage.clientWidth * .2); let d = (e.clientX - held.x) / r; if (Math.abs(d) > 1) { held.x = e.clientX - Math.sign(d) * r; d = Math.sign(d); } held.s = Math.sign(d) * Math.abs(d) ** 1.25; if (Math.abs(d) > .4) $('hint').classList.add('gone'); });
+const drop = e => { if (held?.id === e.pointerId) held = null; }; view.addEventListener('pointerup', drop); view.addEventListener('pointercancel', drop);
+view.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('keydown', e => { if (state === 'intro' && e.code === 'Space') { e.preventDefault(); begin(); return; } if (state !== 'play' || !['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) return; e.preventDefault(); keys.add(e.code); $('hint').classList.add('gone'); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); held = null; });
+
+// ---- 走っている間の表示
+const MAN = '<svg viewBox="0 0 12 22"><circle cx="6" cy="4" r="3.600"/><path d="M1.500 22V12a4.500 4.500 0 0 1 9 0v10z"/></svg>', men = $('men'); men.innerHTML = MAN.repeat(PEOPLE);
+const marks = $('marks'), dots = Array.from({ length: PEOPLE }, () => marks.appendChild(document.createElement('i'))), innMark = $('innMark');
+function paint() { [...men.children].forEach((e, i) => { e.classList.toggle('home', i < g.home); e.classList.toggle('car', i >= g.home && i < g.home + g.aboard); }); }
+function compass() { // 正面を中心にした、左右180度の帯
+  const w = marks.clientWidth / 2, put = (e, o, d, in_) => { const b = -bearing(g, o) / Math.PI, x = Math.sign(b) * Math.abs(b) ** .7; e.style.transform = `translateX(${(x * w).toFixed(1)}px) scale(${in_ ? 1 : Math.max(.5, Math.min(1.35, 1.5 - d / 260)).toFixed(2)})`; };
+  g.people.forEach((p, i) => { const e = dots[i], on = p.state === 0; e.hidden = !on; if (on) put(e, p, Math.hypot(p.x - g.x, p.z - g.z)); }); put(innMark, { x: 0, z: 0 }, 0, true); innMark.classList.toggle('call', g.aboard > 0);
+  const k = Math.min(1, g.time / DAY), left = Math.ceil(DAY - g.time); $('sun').style.left = k * 100 + '%'; $('sun').style.top = (-Math.sin((1 - k) * 1.5708) * 22 + 2) + 'px'; $('left').textContent = left <= 10 && state === 'play' ? left : '';
+}
+function pop(text) { const e = document.createElement('b'); e.className = 'pop'; e.textContent = text; e.style.left = '50%'; e.style.top = '47%'; stage.append(e); e.onanimationend = () => e.remove(); }
+function events(list) {
+  for (const e of list) {
+    if (e.type === 'pick') { world.picked(e.p); audio.play('door', .6); audio.play('cheer', .4, .9 + e.p.seed * .3); navigator.vibrate?.(15); paint(); pop('+1'); }
+    if (e.type === 'home') { world.delivered(); audio.play('home', .6); navigator.vibrate?.([15, 40, 15]); paint(); pop(`${g.home} / ${PEOPLE}`); }
+    if (e.type === 'pool') { world.pool(); audio.play('splash', .6); }
+    if (e.type === 'bump') { world.bump(e.power); audio.play('bump', .4 + e.power * .4); navigator.vibrate?.(35); }
+    if (e.type === 'tick') audio.play('tick', .5);
+    if (e.type === 'end') { const n = g.home; line = e.all ? 'all' : g.aboard ? 'late' : ''; record = n > best; if (record) { best = n; try { localStorage.setItem('uyuni.ride.best', n); } catch {} } quiet(); audio.play(e.all ? 'all' : 'late', .6); go('end'); }
+  }
+}
+function toResult() { $('score').textContent = g.home; paintBest(); go('result'); $('again').focus({ preventScroll: true }); }
+
+$('share').onclick = async () => {
+  if (clock < .35) return;
+  const url = SITE + (lang === 'ja' ? '' : lang + '/'), text = t.shareText.replace('{n}', g.home) + ' #techgym';
+  if (navigator.share && !pc) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  open('https://x.com/intent/post?' + new URLSearchParams({ text, url }), '_blank', 'noopener');
+};
+const tap = (id, fn) => { $(id).onclick = () => { if (state === 'result' && clock < .35) return; audio.unlock(); audio.play('tap', .5); fn(); }; }; // 連打のまま押してしまうのを防ぐ
+$('start').onclick = () => { if (failed) { location.reload(); return; } audio.unlock(); start(); };
+tap('openHow', () => { $('howto').hidden = false; $('howto').scrollTop = 0; $('closeHow').focus({ preventScroll: true }); }); tap('closeHow', () => { $('howto').hidden = true; });
+tap('again', begin); tap('home', toTitle);
+const paintSound = () => { $('sound').classList.toggle('muted', audio.isMuted()); $('sound').setAttribute('aria-pressed', !audio.isMuted()); };
+$('sound').onclick = () => { audio.toggleMute(); audio.unlock(); paintSound(); }; paintSound();
+
+let last = 0, skip = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden || state === 'boot' || !$('howto').hidden) { last = now; return; }
+  if (state === 'result') { clock += Math.min(.05, (now - last) / 1000); last = now; return; }
+  if (state === 'title' && (skip = !skip)) return; // 題名の画面は、描く回数を半分にする
+  const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; clock += dt;
+  if (state === 'play') {
+    world.measure(ms); events(g.step(dt, auto ? g.auto(auto) : steer()));
+    const v = Math.hypot(g.vx, g.vz); motor?.set(.10 + v * .002, .75 + v * .045); water?.set(Math.min(.2, v * .006) * (g.wet ? 1.8 : 1), .7 + v * .02);
+  } else if (state === 'end') { g.vx *= 1 - dt * 1.6; g.vz *= 1 - dt * 1.6; g.v *= 1 - dt * 1.6; g.x += g.vx * dt; g.z += g.vz * dt; }
+  world.update(dt, state, clock); world.render(); if (state === 'play') compass();
+  if (state === 'intro' && clock > 5) begin();
+  if (state === 'end') { if (!shot && clock > 1) { shot = true; $('shot').replaceChildren(world.photo()); } if (clock > 1.9) toResult(); }
+}
+requestAnimationFrame(frame);
+function fit() { world?.size(stage.clientWidth, stage.clientHeight); if (world && state !== 'boot') world.render(); }
+new ResizeObserver(fit).observe(stage);
+
+(async () => {
+  try {
+    const bar = k => $('start').style.setProperty('--p', Math.round(k * 100) + '%');
+    world = await createRideWorld(view, !pc); fit(); toTitle(); bar(.4);
+    await audio.loadSounds(k => bar(.4 + k * .6), sounds); ready = true;
+  } catch (e) { console.error(e); failed = true; }
+  $('start').disabled = false; $('start').textContent = failed ? t.error : t.start;
+})();
+view.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+if (new URLSearchParams(location.search).has('debug')) window.ride = { get world() { return world; }, get g() { return g; }, get state() { return state; }, begin, audio, set auto(v) { auto = v; } };

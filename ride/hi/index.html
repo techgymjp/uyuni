@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>आख़िरी सवारी: उयूनी</title>
+<meta name="description" content="नमक की झील पर दस लोग फँसे हैं। सूरज डूबने से पहले सबको सराय तक पहुँचाएँ।">
+<meta name="theme-color" content="#0a3f9e">
+<link rel="canonical" href="https://techgymjp.github.io/uyuni/ride/hi/">
+<link rel="alternate" hreflang="ja" href="https://techgymjp.github.io/uyuni/ride/">
+<link rel="alternate" hreflang="en" href="https://techgymjp.github.io/uyuni/ride/en/">
+<link rel="alternate" hreflang="es" href="https://techgymjp.github.io/uyuni/ride/es/">
+<link rel="alternate" hreflang="pt" href="https://techgymjp.github.io/uyuni/ride/pt/">
+<link rel="alternate" hreflang="de" href="https://techgymjp.github.io/uyuni/ride/de/">
+<link rel="alternate" hreflang="fr" href="https://techgymjp.github.io/uyuni/ride/fr/">
+<link rel="alternate" hreflang="it" href="https://techgymjp.github.io/uyuni/ride/it/">
+<link rel="alternate" hreflang="ko" href="https://techgymjp.github.io/uyuni/ride/ko/">
+<link rel="alternate" hreflang="zh-Hant" href="https://techgymjp.github.io/uyuni/ride/zh-Hant/">
+<link rel="alternate" hreflang="id" href="https://techgymjp.github.io/uyuni/ride/id/">
+<link rel="alternate" hreflang="ru" href="https://techgymjp.github.io/uyuni/ride/ru/">
+<link rel="alternate" hreflang="vi" href="https://techgymjp.github.io/uyuni/ride/vi/">
+<link rel="alternate" hreflang="tr" href="https://techgymjp.github.io/uyuni/ride/tr/">
+<link rel="alternate" hreflang="th" href="https://techgymjp.github.io/uyuni/ride/th/">
+<link rel="alternate" hreflang="ar" href="https://techgymjp.github.io/uyuni/ride/ar/">
+<link rel="alternate" hreflang="hi" href="https://techgymjp.github.io/uyuni/ride/hi/">
+<link rel="alternate" hreflang="bn" href="https://techgymjp.github.io/uyuni/ride/bn/">
+<link rel="alternate" hreflang="ur" href="https://techgymjp.github.io/uyuni/ride/ur/">
+<link rel="alternate" hreflang="sw" href="https://techgymjp.github.io/uyuni/ride/sw/">
+<link rel="alternate" hreflang="ta" href="https://techgymjp.github.io/uyuni/ride/ta/">
+<link rel="alternate" hreflang="x-default" href="https://techgymjp.github.io/uyuni/ride/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="आख़िरी सवारी: उयूनी">
+<meta property="og:title" content="आख़िरी सवारी: उयूनी">
+<meta property="og:description" content="नमक की झील पर दस लोग फँसे हैं। सूरज डूबने से पहले सबको सराय तक पहुँचाएँ।">
+<meta property="og:url" content="https://techgymjp.github.io/uyuni/ride/hi/">
+<meta property="og:image" content="https://techgymjp.github.io/uyuni/assets/ogp-ride.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="आख़िरी सवारी: उयूनी">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="आख़िरी सवारी: उयूनी">
+<meta name="twitter:description" content="नमक की झील पर दस लोग फँसे हैं। सूरज डूबने से पहले सबको सराय तक पहुँचाएँ।">
+<meta name="twitter:image" content="https://techgymjp.github.io/uyuni/assets/ogp-ride.jpg">
+<link rel="icon" href="../../assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/icon.png">
+<link rel="modulepreload" href="../../vendor/three.slim.js">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../sky.css">
+<link rel="stylesheet" href="../../ride.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud" dir="ltr" hidden>
+    <div id="men" aria-hidden="true"></div>
+    <div id="sky"><i id="sun"></i></div>
+    <div id="compass" aria-hidden="true"><div id="marks"><svg id="innMark" viewBox="0 0 30 28"><path d="M2 14 15 3l13 11v2h-3v10H5V16H2z"/><path d="M12 26v-8h6v8z" fill="#7a3d00"/></svg></div></div>
+    <b id="left"></b>
+  </div>
+  <p id="hint" data-t="hint" class="gone"></p>
+
+  <p id="story" data-t="story" hidden></p>
+
+  <section id="title" class="screen">
+    <h1>आख़िरी सवारी<small>उयूनी</small></h1>
+    <div class="menu">
+      <button id="start" class="big" disabled>तैयारी हो रही है</button>
+      <button id="openHow" class="plain" data-t="how">कैसे खेलें</button>
+      <label class="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><select id="lang"></select></label>
+    </div>
+  </section>
+
+  <section id="howto" class="screen" hidden>
+    <h2 data-t="how">कैसे खेलें</h2>
+    <ol>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#fff" d="M0 40h72v32H0z"/><path d="M17 52V41l6-11h26l6 11v11z" fill="#12807b"/><path d="M26 33h20l4 8H22z" fill="#0b2a5c"/><path d="M19 50h9v8h-9zm25 0h9v8h-9z" fill="#222"/><path d="M19 44h6v4h-6zm28 0h6v4h-6z" fill="#e33"/><path d="M12 22 4 15l8-7M60 22l8-7-8-7M5 15h18m26 0h18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="how1"></span></li>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#fff" d="M0 40h72v32H0z"/><path d="M44 56c-8-14 8-18 2-30-3-7 2-13 10-18 8 5 2 12 1 19-1 12-6 14-9 29z" fill="#e2412b"/><g fill="#f7b21b"><circle cx="27" cy="33" r="5"/><path d="M22 58V44a5 5 0 0 1 10 0v14z"/><path d="m22 44-7-12m17 12 7-12" stroke="#f7b21b" stroke-width="4" stroke-linecap="round"/></g></svg><span data-t="how2"></span></li>
+      <li><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#f08a3c" d="M0 0h72v40H0z"/><circle cx="57" cy="38" r="11" fill="#ffe08a"/><path fill="#ffd9ae" d="M0 40h72v32H0z"/><path d="M8 38 30 20l22 18v3h-4v17H12V41H8z" fill="#8a4a1c"/><path d="M17 42h8v8h-8zm18 0h8v8h-8z" fill="#ffe08a"/></svg><span data-t="how3"></span></li>
+    </ol>
+    <button id="closeHow" class="big" data-t="back">वापस</button>
+  </section>
+
+  <section id="result" class="screen" hidden aria-live="polite">
+    <div id="shot"></div>
+    <div><h2 dir="ltr"><span id="score"></span> / 10</h2><p id="line"></p></div>
+    <div class="acts">
+      <button id="again" class="big" data-t="again"></button>
+      <button id="share" class="plain share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span data-t="share"></span></button>
+      <button id="home" class="plain" data-t="home"></button>
+    </div>
+  </section>
+
+  <button id="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
+</main>
+<script type="module" src="../../js/ride-main.js"></script>
+</body>
+</html>

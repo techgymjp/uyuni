@@ -1,0 +1,14 @@
+/* 「最後の一台」だけの見た目 */
+#stage>#hud{gap:14px;inset-inline:0;padding-inline:20px}
+#men{display:flex;gap:5px;margin-inline:44px}#men svg{width:clamp(11px,3.4vw,15px);height:auto;fill:#ffffff8c;stroke:#0a2a6655;stroke-width:1}#men .car{fill:#ffb52e;transform:translateY(-3px)}#men .home{fill:#fff;filter:drop-shadow(0 0 5px #ffd44a)}
+#men svg{transition:transform .25s}
+#sky{position:relative;width:min(64%,230px);height:5px;margin-top:20px;border-radius:3px;background:linear-gradient(90deg,#bfe3ff,#ffd44a 45%,#f2662b 75%,#1c2450)}
+#sun{position:absolute;width:20px;height:20px;margin:-8px 0 0 -10px;border-radius:50%;background:#ffd44a;box-shadow:0 0 12px 3px #ffb52ecc}
+#compass{width:100%;height:30px;position:relative}#compass:after{content:"";position:absolute;left:50%;top:-3px;margin-left:-6px;border:6px solid transparent;border-top:8px solid #fff}
+#marks{position:absolute;inset:0;border-bottom:3px solid #ffffffa0}
+#marks i,#marks svg{position:absolute;left:50%;bottom:4px}#marks i{width:13px;height:20px;margin-left:-6.5px;background:#e8331c;border:2px solid #fff;border-radius:7px;transform-origin:50% 100%}
+#marks svg{width:28px;height:26px;margin-left:-14px;fill:#ffd44a;stroke:#7a3d00;stroke-width:1.5;z-index:1}#marks .call{filter:drop-shadow(0 0 6px #ffd44a)}
+#left{font-size:64px;line-height:1;font-weight:900;min-height:64px;color:#fff}
+#hint{top:auto;bottom:calc(15% + env(safe-area-inset-bottom))}
+#story{top:calc(9% + env(safe-area-inset-top));font-size:21px}
+.pop{color:#fff;font-size:44px}

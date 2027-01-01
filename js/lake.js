@@ -83,7 +83,7 @@ export async function createLake(scene) {
   }
   const lake = {
     sun: new T.Vector3(), flatten, shadowMat, wet: 0, time: '',
-    offset: u.off.value,
+    offset: u.off.value, haze: u.haze.value,
     async preload(name) {
       if (!skies[name]) { const s = skies[name] = await loadTexture(TIMES[name].sky, false); s.wrapS = T.MirroredRepeatWrapping; s.generateMipmaps = false; s.minFilter = 1006; }
       return skies[name];

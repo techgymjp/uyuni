@@ -8,14 +8,14 @@ const Z = -6.2, TAU = Math.PI * 2, ORDER = ['day', 'sunset', 'night'], STAGE = 6
 const ease = k => k * k * (3 - 2 * k), rand = s => { const v = Math.sin(s * 127.1) * 43758.5453; return v - Math.floor(v); };
 
 // ---- 形
-function build() {
+export function build() {
   const p = [], c = [], ix = [];
   return {
     v(x, y, z, r, g, b) { p.push(x, y, z); c.push(r, g, b); return p.length / 3 - 1; }, f(...a) { ix.push(...a); }, at: i => p[i],
     done() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(c), 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
   };
 }
-function cactus(seed) { // ウユニの島に生える、背の高い柱サボテン
+export function cactus(seed) { // ウユニの島に生える、背の高い柱サボテン
   const b = build(), R = 13;
   const col = (path, r) => {
     const g = []; const S = R * 4, n = path.length;
@@ -42,7 +42,7 @@ function cactus(seed) { // ウユニの島に生える、背の高い柱サボ�
   arm(.75 + seed * .3, 1, 1.05, 1.25); if (seed > .3) arm(1.05 - seed * .3, -1, .95, 1.0);
   return b.done();
 }
-function pile(seed) { // 塩を集めた山。赤い布の目印つき
+export function pile(seed) { // 塩を集めた山。赤い布の目印つき
   const b = build(), n = 40, m = 14, rows = [];
   for (let i = 0; i <= m; i++) {
     const k = i / m, row = []; for (let j = 0; j < n; j++) {

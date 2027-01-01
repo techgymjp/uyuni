@@ -36,7 +36,7 @@ export function pluck(a, at, f, vol, damp = .994) { // 弦をはじく音
     a[(s + i) % a.length] += v * vol * (1 - i / L);
   }
 }
-function voice(a, notes) { // 遠くの友だちの小さな声
+export function voice(a, notes) { // 遠くの友だちの小さな声
   let p = 0; const st = [[0, 0], [0, 0], [0, 0]];
   for (let i = 0; i < a.length; i++) {
     const t = i / RATE, n = notes.find(q => t >= q.t && t < q.t + q.d);
@@ -101,6 +101,12 @@ export function play(name, vol = 1, rate = 1) {
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = buf[name]; s.playbackRate.value = rate; g.gain.value = vol;
   s.connect(g).connect(master); s.start();
+}
+// 鳴らし続ける音。set(音量, 速さ) で変える
+export function loop(name) {
+  if (!ctx || !buf[name]) return { set() {}, stop() {} };
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start();
+  return { set(v, r) { g.gain.setTargetAtTime(v, ctx.currentTime, .06); s.playbackRate.setTargetAtTime(r, ctx.currentTime, .05); }, stop() { g.gain.setTargetAtTime(0, ctx.currentTime, .12); s.stop(ctx.currentTime + .7); } };
 }
 export function startMusic(vol = .22) {
   if (!ctx || bgm) return;
