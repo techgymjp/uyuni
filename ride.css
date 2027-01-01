@@ -12,3 +12,5 @@
 #swipe{position:absolute;left:0;right:0;bottom:calc(15% + 42px + env(safe-area-inset-bottom));pointer-events:none;transition:opacity .35s;filter:drop-shadow(0 2px 6px #0a1c4480)}#swipe.gone{opacity:0}#swipe svg{display:block;margin:auto;width:170px}#swipe .key,.pc #swipe .tch{display:none}.pc #swipe .key{display:block;width:120px}
 #swipe .fin{animation:swipe 1.8s ease-in-out infinite}@keyframes swipe{0%,100%{transform:translateX(-34px)}50%{transform:translateX(34px)}}#swipe.gone .fin{animation:none}
 #pinInn svg{animation:ping .5s 3 alternate}@keyframes ping{to{transform:scale(1.25)}}
+#result #goal,#result.win #goal{font-size:clamp(14px,4.4vw,16px);font-weight:700;color:#3d5a8c;margin-top:5px}
+#result.win #line{font-size:clamp(19px,6vw,24px)}

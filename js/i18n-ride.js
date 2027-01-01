@@ -49,3 +49,27 @@ const HINT2 = {
  "zh-Hant": "大幅轉彎後回正，瞬間加速！"
 };
 for (const l in RIDE) { if (!HINT2[l]) throw new Error(l); RIDE[l].hint2 = HINT2[l]; }
+// 結果の下に出す、次の目標。[全員まであと何人, 日没まで何秒残したか]
+const GOAL = {
+  ja: ['あと{n}人で、全員', '日没まで、残り{s}秒'],
+  en: ['{n} more for a full rescue', '{s} s left before sunset'],
+  es: ['Faltan {n} para el rescate total', '{s} s antes del ocaso'],
+  pt: ['Faltam {n} para salvar todos', '{s} s antes do pôr do sol'],
+  de: ['Noch {n} bis zur vollen Rettung', '{s} s vor Sonnenuntergang'],
+  fr: ['Encore {n} pour sauver tout le monde', '{s} s avant le coucher du soleil'],
+  it: ['Ancora {n} per salvare tutti', '{s} s prima del tramonto'],
+  ko: ['{n}명만 더 구하면 전원 구조', '일몰까지 {s}초 남김'],
+  id: ['{n} lagi untuk menyelamatkan semua', '{s} dtk sebelum matahari terbenam'],
+  ru: ['До спасения всех осталось: {n}', '{s} с до заката'],
+  vi: ['Còn {n} người nữa là đủ', 'Còn {s} giây trước hoàng hôn'],
+  tr: ['Herkesi kurtarmaya {n} kişi kaldı', 'Gün batımına {s} sn kala'],
+  th: ['อีก {n} คนก็ครบทุกคน', 'เหลือ {s} วินาทีก่อนตะวันตก'],
+  ar: ['المتبقي لإنقاذ الجميع: {n}', 'قبل الغروب بـ {s} ث'],
+  hi: ['सबको बचाने में {n} बाकी', 'सूर्यास्त से {s} सेकंड पहले'],
+  bn: ['সবাইকে বাঁচাতে আর {n} জন', 'সূর্যাস্তের {s} সেকেন্ড আগে'],
+  ur: ['سب کو بچانے میں {n} باقی', 'غروب سے {s} سیکنڈ پہلے'],
+  sw: ['Bado {n} kuwaokoa wote', 'Sekunde {s} kabla ya machweo'],
+  ta: ['அனைவரையும் மீட்க இன்னும் {n}', 'மறைவுக்கு {s} வினாடி முன்'],
+  'zh-Hant': ['再救 {n} 人就全員到齊', '日落前還剩 {s} 秒'],
+};
+for (const l in RIDE) { if (GOAL[l]?.length !== 2) throw new Error(l); [RIDE[l].more, RIDE[l].spare] = GOAL[l]; }

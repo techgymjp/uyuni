@@ -9,7 +9,8 @@ const SITE = 'https://techgymjp.github.io/uyuni/ride/', $ = id => document.getEl
 const pc = matchMedia('(hover:hover) and (pointer:fine)').matches, stage = $('stage'), view = $('view');
 document.body.classList.toggle('pc', pc);
 let lang, t, world, g, state = 'boot', clock = 0, ready = false, failed = false, best = 0, record = false, shot = false, told = false, line = '', motor, water;
-try { best = +localStorage.getItem('uyuni.ride.best') || 0; } catch {}
+let fast = 0, spare = 0; // 全員を助けた時に、日没まで残した秒数
+try { best = +localStorage.getItem('uyuni.ride.best') || 0; fast = +localStorage.getItem('uyuni.ride.fast') || 0; } catch {}
 
 function setLang(l) {
   lang = l; t = { ...TEXT[l], ...RIDE[l] };
@@ -20,7 +21,10 @@ function setLang(l) {
   $('start').textContent = failed ? t.error : ready ? t.start : t.loading;
   $('sound').setAttribute('aria-label', t.sound); $('lang').setAttribute('aria-label', t.lang); $('lang').value = l; paintBest();
 }
-const paintBest = () => { $('line').textContent = line ? t[line] : record ? t.record : `${t.best} ${best} / ${PEOPLE}`; $('result').classList.toggle('win', line === 'all' || record && !line); };
+const paintBest = () => { // 1行目は今回の出来、2行目は次の目標
+  const n = g?.home || 0, all = line === 'all'; $('line').textContent = all ? t.all : record ? t.record : line ? t[line] : `${t.best} ${best} / ${PEOPLE}`; $('result').classList.toggle('win', all || record);
+  $('goal').textContent = all ? t.spare.replace('{s}', spare.toFixed(1)) + (record ? ` · ${t.record}` : ` · ${t.best} ${fast.toFixed(1)}`) : t.more.replace('{n}', PEOPLE - n);
+};
 for (const l of LANGS) $('lang').add(new Option(TEXT[l].name, l));
 { let saved; try { saved = localStorage.getItem('uyuni.lang'); } catch {} const page = document.documentElement.lang; setLang(TEXT[saved] ? saved : page !== 'ja' && TEXT[page] ? page : detect(navigator.languages)); }
 $('lang').onchange = e => { setLang(e.target.value); try { localStorage.setItem('uyuni.lang', lang); } catch {} };
@@ -81,7 +85,7 @@ function events(list) {
     if (e.type === 'pool') { world.pool(); audio.play('splash', .6); }
     if (e.type === 'bump') { world.bump(e.power); audio.play('bump', .4 + e.power * .4); navigator.vibrate?.(35); }
     if (e.type === 'tick') { audio.play('tick', .5); if (e.left === 10) audio.musicRate(1.12); }
-    if (e.type === 'end') { const n = g.home; line = e.all ? 'all' : g.aboard ? 'late' : ''; record = n > best; if (record) { best = n; try { localStorage.setItem('uyuni.ride.best', n); } catch {} } quiet(); audio.play(e.all ? 'all' : 'late', .6); go('end'); }
+    if (e.type === 'end') { const n = g.home; line = e.all ? 'all' : g.aboard ? 'late' : ''; record = n > best; spare = Math.max(0, DAY - g.time); if (e.all && spare > fast) { record = true; fast = spare; } best = Math.max(best, n); if (record) try { localStorage.setItem('uyuni.ride.best', best); localStorage.setItem('uyuni.ride.fast', fast); } catch {} quiet(); audio.play(e.all ? 'all' : 'late', .6); go('end'); }
   }
 }
 function toResult() { $('score').textContent = g.home; paintBest(); go('result'); $('again').focus({ preventScroll: true }); }
